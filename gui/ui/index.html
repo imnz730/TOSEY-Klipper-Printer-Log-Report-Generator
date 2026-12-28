@@ -90,9 +90,8 @@
     <div class="row">
       <label class="f">請求間隔 (毫秒)<input id="s-interval" type="number" value="250" min="0" style="width:110px"></label>
       <label class="f">下載速率上限 (KiB/秒,0=不限)<input id="s-rate" type="number" value="2048" min="0" style="width:150px"></label>
-      <label class="checks"><label><input type="checkbox" id="s-force"> 即使正在列印也同步 (不建議)</label></label>
     </div>
-    <p class="muted">一律一台一台、一個請求一個請求依序進行。機器列印中預設會中止。</p>
+    <p class="muted">一律一台一台、一個請求一個請求依序進行。開始前若偵測到機器正在列印,會跳出警告讓你決定是否強制同步。</p>
   </div>
   <div class="card">
     <div class="row" style="margin-bottom:.6rem">
@@ -178,6 +177,18 @@
   </div>
 </section>
 </main>
+<div id="busy-modal" class="modal" hidden>
+  <div class="dialog" role="alertdialog" aria-labelledby="busy-title">
+    <h3 id="busy-title">⚠ 偵測到機器正在列印</h3>
+    <p>下列設備目前<b>正在列印或暫停中</b>:</p>
+    <ul id="busy-list"></ul>
+    <p class="muted">同步會對設備發送查詢請求,Pi 4B 效能有限,可能造成列印卡頓。建議等列印結束後再同步。</p>
+    <div class="row" style="justify-content:flex-end">
+      <button class="b primary" id="busy-abort">中止 (建議)</button>
+      <button class="b danger" id="busy-force" disabled>強制同步</button>
+    </div>
+  </div>
+</div>
 <div id="toast"></div>
 <script src="app.js"></script>
 </body>

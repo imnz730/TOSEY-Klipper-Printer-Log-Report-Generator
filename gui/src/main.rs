@@ -291,6 +291,33 @@ async fn fetch_device_files(st: State<'_, AppState>, id: i64) -> R<Vec<RemoteFil
         .collect())
 }
 
+#[derive(Serialize)]
+struct BusyDto {
+    id: i64,
+    name: String,
+}
+
+/// 開始同步前檢查哪些設備正在列印 (唯讀,每台一次 `print_stats` 查詢);連不上的視為「未知」不列入,
+/// 之後同步時會給出明確的連線錯誤。
+#[tauri::command]
+async fn check_busy(st: State<'_, AppState>, ids: Vec<i64>) -> R<Vec<BusyDto>> {
+    let devices = {
+        let s = store(&st)?;
+        ids.iter()
+            .map(|i| s.get_device(*i))
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(err)?
+    };
+    let mut busy = Vec::new();
+    for d in devices {
+        let client = MoonrakerClient::for_device(&d, ClientOptions::default()).map_err(err)?;
+        if let Ok(true) = client.is_printing().await {
+            busy.push(BusyDto { id: d.id, name: d.name });
+        }
+    }
+    Ok(busy)
+}
+
 #[tauri::command]
 fn start_sync(app: AppHandle, st: State<AppState>, req: sync_task::SyncRequest) -> R<()> {
     sync_task::start(app, &st, req)
@@ -332,6 +359,7 @@ fn main() {
             load_spec,
             list_device_files,
             fetch_device_files,
+            check_busy,
             start_sync,
             cancel_sync,
             is_syncing,

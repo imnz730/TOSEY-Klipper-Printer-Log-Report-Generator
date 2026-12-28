@@ -194,6 +194,32 @@ function setSyncing(on) {
   $('#s-status').textContent = on ? '同步中…' : '';
 }
 
+/** 列印中警告:回傳 true = 強制同步。強制按鈕倒數 3 秒後才啟用;中止 (按鈕 / Esc / 點背景) 隨時有效。 */
+function busyDialog(names) {
+  const modal = $('#busy-modal'), force = $('#busy-force'), abort = $('#busy-abort');
+  $('#busy-list').replaceChildren(...names.map(n => h('li', {}, n)));
+  modal.hidden = false; abort.focus();
+  let left = 3;
+  force.disabled = true; force.textContent = `強制同步 (${left})`;
+  return new Promise(resolve => {
+    const timer = setInterval(() => {
+      left -= 1;
+      if (left > 0) force.textContent = `強制同步 (${left})`;
+      else { clearInterval(timer); force.disabled = false; force.textContent = '強制同步'; }
+    }, 1000);
+    const done = v => {
+      clearInterval(timer); modal.hidden = true;
+      force.onclick = abort.onclick = modal.onclick = null; document.removeEventListener('keydown', onKey);
+      resolve(v);
+    };
+    const onKey = e => { if (e.key === 'Escape') done(false); };
+    document.addEventListener('keydown', onKey);
+    abort.onclick = () => done(false);
+    force.onclick = () => { if (!force.disabled) done(true); };
+    modal.onclick = e => { if (e.target === modal) done(false); };
+  });
+}
+
 $('#s-start').addEventListener('click', async () => {
   const req = {
     device_ids: syncDeviceIds(),
@@ -203,11 +229,18 @@ $('#s-start').addEventListener('click', async () => {
     gcode: $('#s-files').checked && $('#s-gcode').checked,
     file_paths: [...pickSync],
     contains: $('#s-contains').value.trim() || null,
-    force: $('#s-force').checked,
+    force: false,
     interval_ms: Math.max(0, +$('#s-interval').value || 0),
     max_kib_per_sec: Math.max(0, +$('#s-rate').value || 0),
   };
   if (req.gcode && !confirm('將連同 G-code 檔案本體一起下載,會增加設備負擔。\n確定要開始嗎?')) return;
+  // 正在列印?先警告;「強制同步」按鈕倒數 3 秒後才可按,「中止」隨時可按。
+  const busy = await call('check_busy', { ids: req.device_ids });
+  if (busy === undefined) return;
+  if (busy.length) {
+    if (!(await busyDialog(busy.map(b => b.name)))) { toast('已中止同步', ''); return; }
+    req.force = true;
+  }
   $('#log').replaceChildren(); $('#s-bar').style.width = '0'; $('#s-now').textContent = '';
   setSyncing(true);
   if ((await call('start_sync', { req })) === undefined && (await call('is_syncing', {}, { quiet: true })) !== true) setSyncing(false);
