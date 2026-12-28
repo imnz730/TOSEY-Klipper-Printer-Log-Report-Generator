@@ -13,8 +13,10 @@
 - **報告**:勾選設備、時間區間、狀態、檔案 (文字篩選或逐檔勾選)、欄位 (可調順序)、章節,
   右側即時預覽;可匯出 HTML / Excel / PDF,並可儲存、載入報告設定範本。
 
-資料與 CLI 共用同一個資料庫 (`%APPDATA%\TOSEY\KlipperExtractor`,可用環境變數
-`KLIPPER_EXTRACT_DATA_DIR` 改位置)。需要 Windows 10/11 內建的 WebView2 執行環境;
+資料與 CLI 共用同一個資料庫,預設放在 **exe 所在資料夾的 `data\`** (`extractor.db` 與 `blobs\`),
+整個資料夾複製走就能備份或搬機;exe 資料夾不可寫入時改用 `%APPDATA%\TOSEY\KlipperExtractor\data`。
+可用環境變數 `KLIPPER_EXTRACT_DATA_DIR` 或 CLI `--data-dir` 改位置。
+舊版放在 `%APPDATA%` 的資料,第一次啟動時會自動「複製」過來 (舊的不刪)。需要 Windows 10/11 內建的 WebView2 執行環境;
 匯出 PDF 需要 Edge 或 Chrome。
 
 ## 結構
@@ -89,7 +91,7 @@ klipper-extract report --list-fields                                            
 
 設備有啟用 Moonraker 授權時,用 `--api-key` 或環境變數 `MOONRAKER_API_KEY`。
 
-資料目錄預設在系統應用程式資料夾,可用 `--data-dir` 或環境變數 `KLIPPER_EXTRACT_DATA_DIR` 覆寫。
+資料目錄預設在 exe 旁的 `data\`,可用 `--data-dir` 或環境變數 `KLIPPER_EXTRACT_DATA_DIR` 覆寫。
 
 ## 開發
 

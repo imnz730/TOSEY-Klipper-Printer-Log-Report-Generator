@@ -56,9 +56,10 @@ pub const DEFAULT_COLUMNS: &[&str] = &[
     "device",
     "filename",
     "status",
-    "start_time",
-    "print_duration",
     "filament_used_m",
+    "total_duration",
+    "filament_weight_g",
+    "filament_type",
 ];
 
 /// 加總有意義的欄位 (時間長度、用量)。層高、溫度這類屬性加總沒有意義,不放合計。
