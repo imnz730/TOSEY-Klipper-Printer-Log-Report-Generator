@@ -133,6 +133,7 @@ fn catalog() -> Catalog {
                     CellKind::Number => "number",
                     CellKind::Time => "time",
                     CellKind::Duration => "duration",
+                    CellKind::Image => "image",
                 },
             })
             .collect(),
@@ -140,7 +141,6 @@ fn catalog() -> Catalog {
         sections: vec![
             ("summary", "摘要"),
             ("status_breakdown", "狀態分布"),
-            ("thumbnails", "縮圖"),
             ("jobs_table", "列印明細"),
         ],
     }

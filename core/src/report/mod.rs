@@ -14,7 +14,7 @@ use crate::db::{JobFull, JobQuery, Store};
 use crate::error::{Error, Result};
 pub use fields::{Cell, CellKind, FieldDef, DEFAULT_COLUMNS, FIELDS};
 
-/// 縮圖章節最多收錄幾張,避免報告檔過大。
+/// 縮圖池最多收錄幾張不同的圖,避免報告檔過大 (超過的工作該欄留空)。
 pub const MAX_THUMBNAILS: usize = 200;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -22,6 +22,7 @@ pub const MAX_THUMBNAILS: usize = 200;
 pub enum Section {
     Summary,
     StatusBreakdown,
+    /// 舊版範本相容:縮圖已改為明細表的「縮圖」欄,載入時自動轉成欄位。
     Thumbnails,
     JobsTable,
 }
@@ -93,6 +94,28 @@ pub struct Summary {
     pub last_start: Option<f64>,
 }
 
+/// 依材料種類加總的消耗量。
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct MaterialTotal {
+    pub name: String,
+    pub jobs: usize,
+    /// 實際進料長度 (公尺)。
+    pub length_m: f64,
+    /// 切片軟體估算的重量 (公克)。
+    pub weight_g: f64,
+}
+
+impl MaterialTotal {
+    pub fn sum(list: &[MaterialTotal]) -> MaterialTotal {
+        list.iter().fold(MaterialTotal { name: "總計".into(), ..Default::default() }, |mut a, m| {
+            a.jobs += m.jobs;
+            a.length_m += m.length_m;
+            a.weight_g += m.weight_g;
+            a
+        })
+    }
+}
+
 #[derive(Debug, Clone)]
 pub struct Thumb {
     pub label: String,
@@ -115,7 +138,10 @@ pub struct ReportData {
     pub columns: Vec<Column>,
     pub rows: Vec<Vec<Cell>>,
     pub summary: Summary,
+    /// 縮圖池:明細表的 [`Cell::Image`] 以索引參照,相同檔案只存一份。
     pub thumbnails: Vec<Thumb>,
+    /// 各材料種類的總消耗量 (長度多到少)。
+    pub materials: Vec<MaterialTotal>,
 }
 
 /// 依規格查詢並組成報告資料。`now` 為產生時間 (Unix 秒)。
@@ -125,8 +151,16 @@ pub fn build_report(
     spec: &ReportSpec,
     now: f64,
 ) -> Result<ReportData> {
-    let columns = spec
-        .columns
+    // 舊範本的「縮圖」章節 → 明細表的「縮圖」欄
+    let mut keys = spec.columns.clone();
+    let mut sections = spec.sections.clone();
+    if sections.contains(&Section::Thumbnails) {
+        sections.retain(|s| *s != Section::Thumbnails);
+        if !keys.iter().any(|k| k == "thumbnail") {
+            keys.insert(0, "thumbnail".into());
+        }
+    }
+    let columns = keys
         .iter()
         .map(|k| {
             let f = fields::field(k)
@@ -134,7 +168,7 @@ pub fn build_report(
             Ok(Column { key: f.key, label: f.label, kind: f.kind, decimals: f.decimals })
         })
         .collect::<Result<Vec<_>>>()?;
-    if columns.is_empty() && spec.sections.contains(&Section::JobsTable) {
+    if columns.is_empty() && sections.contains(&Section::JobsTable) {
         return Err(Error::Invalid("明細表至少需要一個欄位".into()));
     }
 
@@ -147,20 +181,33 @@ pub fn build_report(
         filename_contains: spec.filename_contains.clone(),
     })?;
 
+    // 縮圖跟著明細走:有「縮圖」欄才載入;相同 (設備, 檔名) 共用池裡同一張
+    let (thumbnails, thumb_of) = if columns.iter().any(|c| c.key == "thumbnail") {
+        collect_thumbnails(store, blobs, &jobs)?
+    } else {
+        (vec![], Default::default())
+    };
     let rows = jobs
         .iter()
-        .map(|j| columns.iter().map(|c| fields::extract(c.key, j)).collect())
+        .map(|j| {
+            columns
+                .iter()
+                .map(|c| {
+                    if c.key == "thumbnail" {
+                        thumb_of
+                            .get(&(j.device_id, j.filename.clone()))
+                            .map_or(Cell::Empty, |i| Cell::Image(*i))
+                    } else {
+                        fields::extract(c.key, j)
+                    }
+                })
+                .collect()
+        })
         .collect();
 
     let mut devices: Vec<String> = jobs.iter().map(|j| j.device_name.clone()).collect();
     devices.sort();
     devices.dedup();
-
-    let thumbnails = if spec.sections.contains(&Section::Thumbnails) {
-        collect_thumbnails(store, blobs, &jobs)?
-    } else {
-        vec![]
-    };
 
     Ok(ReportData {
         title: spec.title.clone(),
@@ -170,11 +217,12 @@ pub fn build_report(
         from: spec.from,
         to: spec.to,
         devices,
-        sections: spec.sections.clone(),
+        sections,
         columns,
         rows,
         summary: summarize(&jobs),
         thumbnails,
+        materials: material_totals(&jobs),
     })
 }
 
@@ -203,20 +251,46 @@ fn summarize(jobs: &[JobFull]) -> Summary {
     s
 }
 
-fn collect_thumbnails(store: &Store, blobs: &BlobStore, jobs: &[JobFull]) -> Result<Vec<Thumb>> {
-    let mut seen = std::collections::HashSet::new();
-    let mut out = Vec::new();
+type ThumbIndex = std::collections::HashMap<(i64, String), usize>;
+
+/// 讀取縮圖。回傳 (縮圖池, (設備, 檔名) → 池索引);沒有縮圖或檔案遺失的工作不在索引內。
+fn collect_thumbnails(store: &Store, blobs: &BlobStore, jobs: &[JobFull]) -> Result<(Vec<Thumb>, ThumbIndex)> {
+    let mut pool = Vec::new();
+    let mut index = ThumbIndex::new();
+    let mut tried = std::collections::HashSet::new();
     for j in jobs {
-        if out.len() >= MAX_THUMBNAILS || !seen.insert((j.device_id, j.filename.clone())) {
+        let key = (j.device_id, j.filename.clone());
+        if pool.len() >= MAX_THUMBNAILS || !tried.insert(key.clone()) {
             continue;
         }
         let Some(rel) = store.thumb_path_for(j.device_id, &j.filename)? else { continue };
         // 縮圖檔遺失 (被使用者手動刪除等) 不應讓整份報告失敗
         let Ok(bytes) = std::fs::read(blobs.path_of(&rel)) else { continue };
         let mime = if rel.ends_with(".jpg") || rel.ends_with(".jpeg") { "image/jpeg" } else { "image/png" };
-        out.push(Thumb { label: format!("{} · {}", j.device_name, j.filename), mime, bytes });
+        index.insert(key, pool.len());
+        pool.push(Thumb { label: format!("{} · {}", j.device_name, j.filename), mime, bytes });
     }
-    Ok(out)
+    Ok((pool, index))
+}
+
+/// 依材料種類 (`filament_type`) 加總長度與重量;未標示的歸為「(未標示)」。
+fn material_totals(jobs: &[JobFull]) -> Vec<MaterialTotal> {
+    let mut by: std::collections::BTreeMap<String, MaterialTotal> = Default::default();
+    for j in jobs {
+        let name = j.raw["metadata"]["filament_type"]
+            .as_str()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .unwrap_or("(未標示)")
+            .to_string();
+        let e = by.entry(name.clone()).or_insert_with(|| MaterialTotal { name, ..Default::default() });
+        e.jobs += 1;
+        e.length_m += j.filament_used.unwrap_or(0.0) / 1000.0;
+        e.weight_g += j.raw["metadata"]["filament_weight_total"].as_f64().unwrap_or(0.0);
+    }
+    let mut v: Vec<_> = by.into_values().collect();
+    v.sort_by(|a, b| b.length_m.total_cmp(&a.length_m).then_with(|| a.name.cmp(&b.name)));
+    v
 }
 
 #[cfg(test)]
@@ -324,12 +398,46 @@ mod tests {
     }
 
     #[test]
+    fn material_totals_group_by_type() {
+        let mk = |id: &str, ty: Option<&str>, used: f64, w: f64| {
+            let mut v = serde_json::json!({"job_id": id, "filename": "f", "status": "completed",
+                "start_time": 1.0, "filament_used": used, "metadata": {"filament_weight_total": w}});
+            if let Some(t) = ty { v["metadata"]["filament_type"] = serde_json::json!(t); }
+            HistoryJob::from_value(v).unwrap()
+        };
+        let store = Store::open_in_memory().unwrap();
+        let a = store.add_device(NewDevice::new("A", "h")).unwrap().id;
+        store.upsert_jobs(a, &[mk("1", Some("PLA"), 2000.0, 6.0), mk("2", Some("PLA"), 3000.0, 9.5),
+            mk("3", Some("PETG"), 10000.0, 30.0), mk("4", None, 500.0, 1.0)]).unwrap();
+        let dir = tempfile::tempdir().unwrap();
+        let r = build_report(&store, &BlobStore::new(dir.path()), &ReportSpec::default(), 0.0).unwrap();
+        let names: Vec<_> = r.materials.iter().map(|m| m.name.as_str()).collect();
+        assert_eq!(names, ["PETG", "PLA", "(未標示)"]); // 長度多到少
+        let pla = r.materials.iter().find(|m| m.name == "PLA").unwrap();
+        assert_eq!((pla.jobs, pla.length_m, pla.weight_g), (2, 5.0, 15.5));
+        let t = MaterialTotal::sum(&r.materials);
+        assert_eq!((t.jobs, t.length_m, t.weight_g), (4, 15.5, 46.5));
+    }
+
+    #[test]
     fn thumbnails_deduped_and_spec_roundtrips_json() {
         let fx = fixture();
-        let spec = ReportSpec { sections: vec![Section::Thumbnails], ..Default::default() };
+        // 縮圖是明細表的一欄:cube.gcode 出現兩次,池裡只存一張,兩列都指向它
+        let spec = ReportSpec { columns: vec!["thumbnail".into(), "filename".into()], ..Default::default() };
         let r = build_report(&fx.store, &fx.blobs, &spec, 0.0).unwrap();
-        assert_eq!(r.thumbnails.len(), 1); // cube.gcode 出現兩次,只收一張
+        assert_eq!(r.thumbnails.len(), 1);
         assert!(r.thumbnails[0].label.contains("客戶A"));
+        let imgs: Vec<_> = r.rows.iter().filter(|row| matches!(row[0], Cell::Image(0))).collect();
+        assert_eq!(imgs.len(), 2);
+        assert!(r.rows.iter().any(|row| row[0] == Cell::Empty)); // 沒有縮圖的檔案該格留空
+        // 沒選縮圖欄就不載入圖片
+        let no = build_report(&fx.store, &fx.blobs, &ReportSpec { columns: vec!["filename".into()], ..Default::default() }, 0.0).unwrap();
+        assert!(no.thumbnails.is_empty());
+        // 舊範本的縮圖章節自動轉成縮圖欄
+        let old = ReportSpec { columns: vec!["filename".into()], sections: vec![Section::Thumbnails, Section::JobsTable], ..Default::default() };
+        let r = build_report(&fx.store, &fx.blobs, &old, 0.0).unwrap();
+        assert_eq!(r.columns[0].key, "thumbnail");
+        assert!(!r.sections.contains(&Section::Thumbnails));
 
         let json = serde_json::to_string(&spec).unwrap();
         let back: ReportSpec = serde_json::from_str(&json).unwrap();

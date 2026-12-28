@@ -6,15 +6,16 @@
 
 use rust_xlsxwriter::{Chart, ChartType, Format, FormatBorder, Formula, Image, Workbook, Worksheet};
 
+const THUMB_PX: f64 = 52.0;
+
 use super::fields::Cell;
 use super::html::cell_text;
 use super::timefmt::fmt_datetime;
-use super::{CellKind, ReportData, Section};
+use super::{CellKind, MaterialTotal, ReportData, Section};
 use crate::error::Result;
 
 const SUMMARY_SHEET: &str = "摘要";
 const TABLE_SHEET: &str = "明細";
-const THUMB_SHEET: &str = "縮圖";
 
 /// Excel 的日期序號 (1900 系統):Unix 秒 + 時區位移。
 fn excel_datetime(unix: f64, offset_min: i32) -> f64 {
@@ -109,6 +110,12 @@ pub fn render_xlsx(d: &ReportData) -> Result<Vec<u8>> {
             chart.title().set_name("狀態分布");
             chart.legend().set_hidden();
             ws.insert_chart(first - 1, 3, &chart)?;
+            row = last + 3;
+        }
+
+        if d.sections.contains(&Section::JobsTable) && !d.materials.is_empty() {
+            ws.write_string_with_format(row, 0, "材料消耗統計", &title_fmt)?;
+            write_materials(ws, row + 1, 0, &d.materials)?;
         }
     }
 
@@ -117,25 +124,6 @@ pub fn render_xlsx(d: &ReportData) -> Result<Vec<u8>> {
         let ws = wb.add_worksheet();
         ws.set_name(TABLE_SHEET)?;
         write_table(ws, d)?;
-    }
-
-    // ── 縮圖 ──
-    if d.sections.contains(&Section::Thumbnails) && !d.thumbnails.is_empty() {
-        let ws = wb.add_worksheet();
-        ws.set_name(THUMB_SHEET)?;
-        ws.set_column_width(0, 48)?;
-        ws.set_column_width(1, 24)?;
-        let mut row = 0u32;
-        for t in &d.thumbnails {
-            // 圖檔毀損時略過該張,不讓整份報告失敗
-            let Ok(img) = Image::new_from_buffer(&t.bytes) else { continue };
-            let scale = (80.0 / img.height().max(1.0)).min(1.0);
-            let img = img.set_scale_width(scale).set_scale_height(scale);
-            ws.write_string_with_format(row, 0, &t.label, &wrap)?;
-            ws.set_row_height_pixels(row, 84)?;
-            ws.insert_image(row, 1, &img)?;
-            row += 1;
-        }
     }
 
     Ok(wb.save_to_buffer()?)
@@ -156,10 +144,13 @@ fn write_table(ws: &mut Worksheet, d: &ReportData) -> Result<()> {
             CellKind::Number => Format::new().set_num_format(num_format(c.decimals)),
             CellKind::Time => Format::new().set_num_format("yyyy-mm-dd hh:mm"),
             CellKind::Duration => Format::new().set_num_format("[h]:mm"),
+            CellKind::Image => Format::new(),
         })
         .collect();
 
     let mut widths: Vec<usize> = d.columns.iter().map(|c| display_width(c.label) + 2).collect();
+    // 第一個非縮圖欄放「合計」標籤
+    let label_col = d.columns.iter().position(|c| c.kind != CellKind::Image).unwrap_or(0);
     for (ci, c) in d.columns.iter().enumerate() {
         ws.write_string_with_format(0, ci as u16, c.label, &hdr)?;
     }
@@ -186,13 +177,23 @@ fn write_table(ws: &mut Worksheet, d: &ReportData) -> Result<()> {
                     ws.write_number_with_format(r, c, s / 86_400.0, &col_fmts[ci])?;
                     sums[ci] += s / 86_400.0;
                 }
+                Cell::Image(i) => {
+                    // 圖檔毀損時略過該張,不讓整份報告失敗
+                    if let Some(img) = d.thumbnails.get(*i).and_then(|t| Image::new_from_buffer(&t.bytes).ok()) {
+                        let scale = (THUMB_PX / img.height().max(1.0)).min(1.0);
+                        let img = img.set_scale_width(scale).set_scale_height(scale);
+                        ws.set_row_height_pixels(r, (THUMB_PX + 4.0) as u32)?;
+                        ws.insert_image_with_offset(r, c, &img, 2, 2)?;
+                    }
+                }
             }
             widths[ci] = widths[ci].max(display_width(&cell_text(cell, col, off)) + 2);
         }
     }
 
     for (ci, w) in widths.iter().enumerate() {
-        ws.set_column_width(ci as u16, (*w).clamp(8, 60) as f64)?;
+        let w = if d.columns[ci].kind == CellKind::Image { 9.0 } else { (*w).clamp(8, 60) as f64 };
+        ws.set_column_width(ci as u16, w)?;
     }
 
     let n = d.rows.len() as u32;
@@ -201,9 +202,9 @@ fn write_table(ws: &mut Worksheet, d: &ReportData) -> Result<()> {
         // 合計列:SUBTOTAL(109) 會略過被篩選掉的列
         let total_row = n + 2;
         let total_fmt = Format::new().set_bold().set_border_top(FormatBorder::Thin);
-        ws.write_string_with_format(total_row, 0, "合計 (依篩選結果)", &total_fmt)?;
-        for (ci, col) in d.columns.iter().enumerate().skip(1) {
-            if super::fields::is_summable(col.key) {
+        ws.write_string_with_format(total_row, label_col as u16, "合計 (依篩選結果)", &total_fmt)?;
+        for (ci, col) in d.columns.iter().enumerate() {
+            if ci != label_col && super::fields::is_summable(col.key) {
                 let letter = col_letter(ci);
                 let f = Formula::new(format!("=SUBTOTAL(109,{letter}2:{letter}{})", n + 1))
                     .set_result(sums[ci].to_string());
@@ -213,6 +214,43 @@ fn write_table(ws: &mut Worksheet, d: &ReportData) -> Result<()> {
         }
     }
     ws.set_freeze_panes(1, 0)?;
+
+    // 材料消耗統計放在表格右側 (與表格篩選互不影響;數值為整份結果的加總)
+    if !d.materials.is_empty() {
+        let col = d.columns.len() as u16 + 1;
+        ws.write_string_with_format(0, col, "材料消耗統計", &Format::new().set_bold().set_font_size(12))?;
+        write_materials(ws, 1, col, &d.materials)?;
+    }
+    Ok(())
+}
+
+/// 材料消耗統計表 (材料 / 工作數 / 用量 m / 重量 g) 加總計列;從 (row, col) 開始寫。
+fn write_materials(ws: &mut Worksheet, row: u32, col: u16, list: &[MaterialTotal]) -> Result<()> {
+    let hdr = Format::new().set_bold().set_background_color(0xE4E7EB).set_border(FormatBorder::Thin);
+    let m1 = Format::new().set_num_format("0.0");
+    for (i, h) in ["材料", "工作數", "用量 (m)", "重量 (g)"].iter().enumerate() {
+        ws.write_string_with_format(row, col + i as u16, *h, &hdr)?;
+    }
+    let mut r = row + 1;
+    for m in list {
+        ws.write_string(r, col, &m.name)?;
+        ws.write_number(r, col + 1, m.jobs as f64)?;
+        ws.write_number_with_format(r, col + 2, m.length_m, &m1)?;
+        ws.write_number_with_format(r, col + 3, m.weight_g, &m1)?;
+        r += 1;
+    }
+    let t = MaterialTotal::sum(list);
+    let top = Format::new().set_bold().set_border_top(FormatBorder::Thin);
+    let topn = top.clone().set_num_format("0.0");
+    ws.write_string_with_format(r, col, "總計", &top)?;
+    ws.write_number_with_format(r, col + 1, t.jobs as f64, &top)?;
+    ws.write_number_with_format(r, col + 2, t.length_m, &topn)?;
+    ws.write_number_with_format(r, col + 3, t.weight_g, &topn)?;
+    ws.write_string(r + 1, col, "重量為切片軟體估算值 (整份檔案),取消/失敗的工作可能高估")?;
+    ws.set_column_width(col, 14)?;
+    for i in 1..4 {
+        ws.set_column_width(col + i, 11)?;
+    }
     Ok(())
 }
 

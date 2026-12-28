@@ -10,6 +10,8 @@ pub enum CellKind {
     Time,
     /// 秒
     Duration,
+    /// 縮圖 (內容為 [`Cell::Image`] 指向報告的縮圖池)
+    Image,
 }
 
 /// 報告可選的欄位。`key` 是穩定識別字 (存在 ReportSpec 裡),`label` 是顯示名稱。
@@ -30,6 +32,7 @@ use CellKind::*;
 
 /// 欄位目錄。新增欄位只要在這裡加一筆並在 [`extract`] 補一個分支,不需改資料表。
 pub const FIELDS: &[FieldDef] = &[
+    f("thumbnail", "縮圖", Image, 0),
     f("device", "設備", Text, 0),
     f("filename", "檔名", Text, 0),
     f("status", "狀態", Text, 0),
@@ -53,6 +56,7 @@ pub const FIELDS: &[FieldDef] = &[
 ];
 
 pub const DEFAULT_COLUMNS: &[&str] = &[
+    "thumbnail",
     "device",
     "filename",
     "status",
@@ -81,6 +85,8 @@ pub enum Cell {
     Num(f64),
     Time(f64),
     Duration(f64),
+    /// 縮圖池 (`ReportData::thumbnails`) 的索引
+    Image(usize),
 }
 
 /// 取出某工作在某欄位的值;缺資料回 `Cell::Empty`。

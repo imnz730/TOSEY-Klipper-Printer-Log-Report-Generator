@@ -75,7 +75,7 @@ klipper-extract files                                          # 圖=有縮圖 �
 klipper-extract report --title "6月報告" --from 2026-06-01 --to 2026-06-30 ^
   --device "客戶A-1號機" --status completed ^
   --columns device,filename,start_time,print_duration,filament_used_m,slicer ^
-  --sections summary,status,thumbnails,table ^
+  --sections summary,status,table ^
   --note "給客戶的說明文字" --save-spec 月報.json ^
   -o 月報.html -o 月報.xlsx -o 月報.pdf
 klipper-extract report --spec 月報.json --from 2026-07-01 --to 2026-07-31 -o 七月.xlsx   # 重用範本

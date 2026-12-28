@@ -25,7 +25,7 @@ pub fn escape(s: &str) -> String {
 /// 單元格的顯示文字 (HTML 與其他輸出格式共用)。
 pub fn cell_text(cell: &Cell, col: &Column, utc_offset_min: i32) -> String {
     match cell {
-        Cell::Empty => String::new(),
+        Cell::Empty | Cell::Image(_) => String::new(),
         Cell::Text(s) => s.clone(),
         Cell::Num(n) => format!("{:.*}", col.decimals as usize, n),
         Cell::Time(t) => fmt_datetime(*t, utc_offset_min),
@@ -43,10 +43,9 @@ table{border-collapse:collapse;width:100%}th,td{border:1px solid #e4e7eb;padding
 th{background:#f5f7fa}tr:nth-child(even) td{background:#fafbfc}td.num,td.dur{text-align:right;white-space:nowrap}td.time{white-space:nowrap}\
 .bar{display:flex;align-items:center;gap:.5rem;margin:.2rem 0}.bar i{display:block;height:14px;background:#3e7cb1;border-radius:3px}\
 .bar.completed i{background:#2f9e44}.bar.cancelled i{background:#e8590c}.bar.error i,.bar.klippy_shutdown i,.bar.interrupted i{background:#c92a2a}\
-.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:.75rem}\
-figure{margin:0;border:1px solid #e4e7eb;border-radius:8px;padding:.4rem;text-align:center}figure img{max-width:100%;height:auto}\
-figcaption{font-size:.75rem;color:#52606d;word-break:break-all}\
-@media print{body{margin:0;max-width:none}h2{break-after:avoid}tr,figure{break-inside:avoid}thead{display:table-header-group}}";
+td.img{width:60px;padding:2px;text-align:center}td.img img{width:56px;height:auto;display:block;margin:0 auto}\
+table.mat{width:auto;min-width:420px}table.mat tfoot td{font-weight:700;background:#f5f7fa}.foot{color:#52606d;font-size:.8rem;margin:.3rem 0 0}h3{margin:1.5rem 0 .5rem}\
+@media print{body{margin:0;max-width:none}h2,h3{break-after:avoid}tr{break-inside:avoid}thead{display:table-header-group}}";
 
 /// 時間範圍的顯示文字。內部的 `to` 是「不含」的上界,顯示時減 1 秒,
 /// 讓使用者選到 6/30 的報告顯示為 `… ～ 2026-06-30 23:59` 而不是 7/1。
@@ -97,7 +96,8 @@ pub fn render_html(d: &ReportData) -> String {
         match s {
             Section::Summary => summary(&mut h, d),
             Section::StatusBreakdown => status_breakdown(&mut h, d),
-            Section::Thumbnails => thumbnails(&mut h, d),
+            // 縮圖已改為明細表的一欄 (build_report 會把舊的章節轉成欄位)
+            Section::Thumbnails => {}
             Section::JobsTable => jobs_table(&mut h, d),
         }
     }
@@ -134,25 +134,6 @@ fn status_breakdown(h: &mut String, d: &ReportData) {
     }
 }
 
-fn thumbnails(h: &mut String, d: &ReportData) {
-    h.push_str("<h2>縮圖</h2>\n");
-    if d.thumbnails.is_empty() {
-        h.push_str("<p>沒有可用的縮圖 (需先執行 sync-files)。</p>\n");
-        return;
-    }
-    h.push_str("<div class=\"thumbs\">");
-    for t in &d.thumbnails {
-        let _ = write!(
-            h,
-            "<figure><img alt=\"\" src=\"data:{};base64,{}\"><figcaption>{}</figcaption></figure>",
-            t.mime,
-            base64(&t.bytes),
-            escape(&t.label)
-        );
-    }
-    h.push_str("</div>\n");
-}
-
 fn jobs_table(h: &mut String, d: &ReportData) {
     h.push_str("<h2>列印明細</h2>\n");
     if d.rows.is_empty() {
@@ -172,7 +153,14 @@ fn jobs_table(h: &mut String, d: &ReportData) {
                 CellKind::Duration => "dur",
                 CellKind::Time => "time",
                 CellKind::Text => "",
+                CellKind::Image => "img",
             };
+            if let Cell::Image(i) = cell {
+                if let Some(t) = d.thumbnails.get(*i) {
+                    let _ = write!(h, "<td class=\"img\"><img alt=\"\" src=\"data:{};base64,{}\"></td>", t.mime, base64(&t.bytes));
+                    continue;
+                }
+            }
             let _ = write!(
                 h,
                 "<td class=\"{class}\">{}</td>",
@@ -182,6 +170,29 @@ fn jobs_table(h: &mut String, d: &ReportData) {
         h.push_str("</tr>\n");
     }
     h.push_str("</tbody></table>\n");
+    materials(h, d);
+}
+
+/// 明細下方的「材料消耗統計」:依材料種類加總長度與重量。
+fn materials(h: &mut String, d: &ReportData) {
+    if d.materials.is_empty() {
+        return;
+    }
+    h.push_str("<h3>材料消耗統計</h3>\n<table class=\"mat\"><thead><tr><th>材料</th><th>工作數</th><th>用量 (m)</th><th>重量 (g)</th></tr></thead><tbody>\n");
+    for m in &d.materials {
+        let _ = write!(
+            h,
+            "<tr><td>{}</td><td class=\"num\">{}</td><td class=\"num\">{:.1}</td><td class=\"num\">{:.1}</td></tr>\n",
+            escape(&m.name), m.jobs, m.length_m, m.weight_g
+        );
+    }
+    let t = super::MaterialTotal::sum(&d.materials);
+    let _ = write!(
+        h,
+        "</tbody><tfoot><tr><td>總計</td><td class=\"num\">{}</td><td class=\"num\">{:.1}</td><td class=\"num\">{:.1}</td></tr></tfoot></table>\n\
+         <p class=\"foot\">用量取自列印紀錄的實際進料長度;重量為切片軟體對整份檔案的估算值 (取消或失敗的工作可能高估),缺資料者以 0 計。</p>\n",
+        t.jobs, t.length_m, t.weight_g
+    );
 }
 
 fn base64(data: &[u8]) -> String {
@@ -202,7 +213,7 @@ fn base64(data: &[u8]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::report::{Summary, Thumb};
+    use crate::report::{MaterialTotal, Summary, Thumb};
 
     #[test]
     fn base64_matches_known_vectors() {
@@ -222,18 +233,23 @@ mod tests {
             from: None,
             to: None,
             devices: vec!["客戶A".into()],
-            sections: vec![Section::Summary, Section::StatusBreakdown, Section::Thumbnails, Section::JobsTable],
+            sections: vec![Section::Summary, Section::StatusBreakdown, Section::JobsTable],
             columns: vec![
+                Column { key: "thumbnail", label: "縮圖", kind: CellKind::Image, decimals: 0 },
                 Column { key: "filename", label: "檔名", kind: CellKind::Text, decimals: 0 },
                 Column { key: "filament_used_m", label: "耗材用量 (m)", kind: CellKind::Number, decimals: 1 },
                 Column { key: "start_time", label: "開始時間", kind: CellKind::Time, decimals: 0 },
             ],
-            rows: vec![vec![Cell::Text("<img onerror=x>.gcode".into()), Cell::Num(12.345), Cell::Time(1_700_000_000.0)]],
+            rows: vec![vec![Cell::Image(0), Cell::Text("<img onerror=x>.gcode".into()), Cell::Num(12.345), Cell::Time(1_700_000_000.0)]],
             summary: Summary {
                 jobs: 1, completed: 1, finished: 1, success_rate: Some(1.0),
                 by_status: vec![("completed".into(), 1)], ..Default::default()
             },
             thumbnails: vec![Thumb { label: "客戶A · x\"y".into(), mime: "image/png", bytes: b"foo".to_vec() }],
+            materials: vec![
+                MaterialTotal { name: "PLA <b>".into(), jobs: 2, length_m: 5.0, weight_g: 15.5 },
+                MaterialTotal { name: "PETG".into(), jobs: 1, length_m: 10.0, weight_g: 30.0 },
+            ],
         }
     }
 
@@ -244,7 +260,7 @@ mod tests {
         assert!(html.contains("&lt;script&gt;alert(1)&lt;/script&gt;"));
         assert!(html.contains("&lt;img onerror=x&gt;.gcode"));
         assert!(html.contains("第一行 &amp; 第二行<br>&lt;b&gt;粗體&lt;/b&gt;"));
-        assert!(html.contains("客戶A · x&quot;y"));
+        assert!(html.contains("PLA &lt;b&gt;")); // 材料名稱也要跳脫
     }
 
     #[test]
@@ -264,6 +280,12 @@ mod tests {
         assert!(html.contains(">12.3<")); // 1 位小數
         assert!(html.contains("2023-11-15 06:13")); // +480 分鐘
         assert!(html.contains("data:image/png;base64,Zm9v"));
+        // 縮圖在明細列內 (同一個 <tr>),不是獨立圖庫
+        let tr = html.split("<tbody>").nth(1).unwrap().split("</tr>").next().unwrap();
+        assert!(tr.contains("<td class=\"img\"><img"));
+        // 材料消耗統計:各材料 + 總計 (17.5 / 45.5 的加總)
+        assert!(html.contains("材料消耗統計"));
+        assert!(html.contains(">15.0<") && html.contains(">45.5<") && html.contains(">3<"));
         assert!(html.contains("100.0%"));
         assert!(html.contains("資料來源設備:客戶A"));
     }

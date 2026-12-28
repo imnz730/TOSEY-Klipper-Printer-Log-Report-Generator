@@ -171,7 +171,7 @@ struct ReportArgs {
     /// 欄位 key,逗號分隔,順序即顯示順序 (見 --list-fields)
     #[arg(long, value_delimiter = ',')]
     columns: Vec<String>,
-    /// 章節,逗號分隔:summary, status, thumbnails, table
+    /// 章節,逗號分隔:summary, status, table (縮圖請用 --columns 加入 thumbnail 欄;thumbnails 為舊版相容寫法)
     #[arg(long, value_delimiter = ',')]
     sections: Vec<String>,
 }
