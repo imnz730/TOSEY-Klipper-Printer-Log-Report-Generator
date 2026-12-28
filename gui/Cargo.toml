@@ -1,0 +1,26 @@
+[package]
+name = "extractor-gui"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "klipper-extract-gui"
+path = "src/main.rs"
+
+[features]
+# 沒有 tauri CLI 時 (直接 cargo build --release) 也要把前端資源嵌進執行檔
+default = ["custom-protocol"]
+custom-protocol = ["tauri/custom-protocol"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+extractor-core = { path = "../core" }
+serde.workspace = true
+serde_json.workspace = true
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+tokio = { version = "1", features = ["rt", "macros", "sync", "time"] }

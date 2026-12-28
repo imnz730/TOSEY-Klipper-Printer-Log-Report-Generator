@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>TOSEY Klipper 列印紀錄擷取與報告</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>TOSEY Klipper 列印紀錄擷取與報告</h1>
+  <nav>
+    <button data-tab="devices" class="active">設備</button>
+    <button data-tab="sync">同步</button>
+    <button data-tab="report">報告</button>
+  </nav>
+  <span id="datadir"></span>
+</header>
+
+<main>
+<!-- ───────── 設備 ───────── -->
+<section id="tab-devices" class="tab active">
+  <div class="split" style="grid-template-columns:1fr 360px">
+    <div class="left">
+      <div class="card">
+        <h3>設備 (客戶機台)</h3>
+        <table>
+          <thead><tr><th>名稱</th><th>位址</th><th>Moonraker 埠</th><th>SSH</th><th>備註</th><th></th></tr></thead>
+          <tbody id="dev-rows"></tbody>
+        </table>
+        <p id="dev-empty" class="muted" hidden>尚無設備,請從右側新增。</p>
+      </div>
+    </div>
+    <div class="right" style="overflow:auto">
+      <div class="card">
+        <h3 id="dev-form-title">新增設備</h3>
+        <div style="display:grid;gap:.6rem">
+          <label class="f">顯示名稱 (報告會用它標示資料來源)<input id="d-name" type="text" placeholder="例如:客戶A-1號機"></label>
+          <label class="f">IP、主機名稱或網址 (可直接貼上瀏覽器網址)<input id="d-host" type="text" placeholder="192.168.1.50 或 http://vc4-300-enc-01.local/"></label>
+          <div class="row">
+            <label class="f">Moonraker 埠<input id="d-mport" type="number" value="80" style="width:90px"></label>
+            <label class="f">SSH 埠<input id="d-sport" type="number" value="22" style="width:90px"></label>
+            <label class="f">SSH 使用者<input id="d-suser" type="text" value="pi" style="width:110px"></label>
+          </div>
+          <label class="f">備註<textarea id="d-note"></textarea></label>
+          <div class="row">
+            <button class="b primary" id="d-save">新增</button>
+            <button class="b" id="d-clear">清除</button>
+          </div>
+        </div>
+        <p class="muted">改名或更換 IP 不會影響歷史資料:所有紀錄以設備編號關聯。已有紀錄的設備不可刪除。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ───────── 同步 ───────── -->
+<section id="tab-sync" class="tab">
+  <div class="card">
+    <h3>1. 選擇設備</h3>
+    <div id="s-devices" class="checks"></div>
+    <p id="s-nodev" class="muted" hidden>請先到「設備」分頁新增設備。</p>
+  </div>
+  <div class="card">
+    <h3>2. 設備上的 G-code 清單 <span id="s-list-count" class="pill">—</span></h3>
+    <p class="muted" style="margin:.1rem 0 .5rem">只列出清單 (向設備發一次唯讀請求,不下載任何檔案)。勾選要處理的檔案;<b>都不勾 = 處理清單中全部</b>。</p>
+    <div class="row" style="margin-bottom:.4rem">
+      <input id="s-list-filter" type="text" placeholder="篩選檔名…" style="width:260px">
+      <button class="b sm" id="s-list-all">全選(顯示中)</button>
+      <button class="b sm" id="s-list-none">全不選</button>
+      <button class="b sm" id="s-list-refresh">重新整理清單</button>
+      <span id="s-list-status" class="muted"></span>
+    </div>
+    <div id="s-list" class="scroll tall"></div>
+  </div>
+  <div class="card">
+    <h3>3. 勾選要同步的資料</h3>
+    <div class="checks">
+      <label><input type="checkbox" id="s-history" checked> 列印歷史紀錄</label>
+      <label><input type="checkbox" id="s-files" checked> G-code 清單與中繼資料</label>
+      <label><input type="checkbox" id="s-thumbs" checked> 縮圖</label>
+      <label><input type="checkbox" id="s-gcode"> 連同 G-code 檔案本體下載</label>
+    </div>
+    <p id="s-gcode-warn" class="warn" hidden>⚠ G-code 檔案通常有數 MB 到數十 MB,下載會增加 Pi 的負擔,請確認機器閒置;建議只勾選需要的檔案。</p>
+    <div id="s-scope" style="margin-top:.6rem">
+      <label class="f" style="max-width:340px">另外限定檔名包含 (留空 = 不限;多台設備同步時用這個)<input id="s-contains" type="text"></label>
+    </div>
+  </div>
+  <div class="card">
+    <h3>4. 速度 (保護設備效能)</h3>
+    <div class="row">
+      <label class="f">請求間隔 (毫秒)<input id="s-interval" type="number" value="250" min="0" style="width:110px"></label>
+      <label class="f">下載速率上限 (KiB/秒,0=不限)<input id="s-rate" type="number" value="2048" min="0" style="width:150px"></label>
+      <label class="checks"><label><input type="checkbox" id="s-force"> 即使正在列印也同步 (不建議)</label></label>
+    </div>
+    <p class="muted">一律一台一台、一個請求一個請求依序進行。機器列印中預設會中止。</p>
+  </div>
+  <div class="card">
+    <div class="row" style="margin-bottom:.6rem">
+      <button class="b primary" id="s-start">開始同步</button>
+      <button class="b danger" id="s-cancel" disabled>取消</button>
+      <span id="s-status" class="muted"></span>
+    </div>
+    <div class="bar"><i id="s-bar"></i></div>
+    <p id="s-now" class="muted" style="min-height:1.4em;margin:.4rem 0"></p>
+    <div id="log"></div>
+  </div>
+</section>
+
+<!-- ───────── 報告 ───────── -->
+<section id="tab-report" class="tab" style="padding:.75rem">
+  <div class="split">
+    <div class="left">
+      <div class="card">
+        <h3>基本</h3>
+        <label class="f">標題<input id="r-title" type="text" value="列印報告" style="width:100%"></label>
+        <label class="f" style="margin-top:.5rem">說明文字 (會放進報告)<textarea id="r-notes"></textarea></label>
+      </div>
+      <div class="card">
+        <h3>設備 <span class="muted">(全不選 = 全部)</span></h3>
+        <div id="r-devices" class="checks"></div>
+      </div>
+      <div class="card">
+        <h3>時間區間</h3>
+        <div class="row">
+          <label class="f">起<input id="r-from" type="date"></label>
+          <label class="f">迄 (含當天)<input id="r-to" type="date"></label>
+        </div>
+        <div class="row" style="margin-top:.5rem">
+          <button class="b sm" data-range="month">本月</button>
+          <button class="b sm" data-range="lastmonth">上月</button>
+          <button class="b sm" data-range="30">近 30 天</button>
+          <button class="b sm" data-range="all">全部</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>狀態 <span class="muted">(全不選 = 全部)</span></h3>
+        <div id="r-statuses" class="checks"></div>
+      </div>
+      <div class="card">
+        <h3>檔案</h3>
+        <label class="f">檔名包含 (留空 = 全部)<input id="r-contains" type="text" style="width:100%"></label>
+        <details style="margin-top:.5rem">
+          <summary>逐檔勾選 <span id="r-pick-count" class="pill">未指定</span></summary>
+          <div class="row" style="margin:.4rem 0">
+            <input id="r-pick-filter" type="text" placeholder="篩選檔名…" style="width:170px">
+            <button class="b sm" id="r-pick-all">全選(顯示中)</button>
+            <button class="b sm" id="r-pick-none">全不選</button>
+          </div>
+          <div id="r-pick-list" class="scroll"></div>
+        </details>
+      </div>
+      <div class="card">
+        <h3>欄位 <span class="muted">(勾選並用 ↑↓ 調整順序)</span></h3>
+        <div id="r-columns"></div>
+      </div>
+      <div class="card">
+        <h3>章節</h3>
+        <div id="r-sections"></div>
+      </div>
+      <div class="card">
+        <h3>範本</h3>
+        <div class="row">
+          <button class="b" id="r-load">載入設定…</button>
+          <button class="b" id="r-save">儲存設定…</button>
+        </div>
+      </div>
+    </div>
+    <div class="right">
+      <div class="toolbar">
+        <strong>預覽</strong>
+        <span id="r-info" class="muted grow"></span>
+        <button class="b" data-export="html">匯出 HTML</button>
+        <button class="b" data-export="xlsx">匯出 Excel</button>
+        <button class="b primary" data-export="pdf">匯出 PDF</button>
+      </div>
+      <iframe id="r-frame" sandbox=""></iframe>
+    </div>
+  </div>
+</section>
+</main>
+<div id="toast"></div>
+<script src="app.js"></script>
+</body>
+</html>

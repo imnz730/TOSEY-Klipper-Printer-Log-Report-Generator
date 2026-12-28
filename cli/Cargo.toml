@@ -1,0 +1,20 @@
+[package]
+name = "extractor-cli"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "klipper-extract"
+path = "src/main.rs"
+
+[dependencies]
+extractor-core = { path = "../core" }
+anyhow.workspace = true
+serde_json.workspace = true
+clap.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+tokio = { version = "1.53.4", features = ["rt", "macros"] }
+chrono = { version = "0.4.46", default-features = false, features = ["clock", "std"] }
