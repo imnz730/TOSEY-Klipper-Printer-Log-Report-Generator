@@ -291,6 +291,47 @@ async fn fetch_device_files(st: State<'_, AppState>, id: i64) -> R<Vec<RemoteFil
         .collect())
 }
 
+fn image_data_url(ext: &str, bytes: &[u8]) -> String {
+    let mime = match ext.to_ascii_lowercase().as_str() {
+        "jpg" | "jpeg" => "image/jpeg",
+        _ => "image/png",
+    };
+    format!("data:{mime};base64,{}", extractor_core::report::html::base64(bytes))
+}
+
+/// 清單用的縮圖 (data URL)。已同步且未變動的檔案直接讀本機;否則向設備唯讀取得
+/// (一次 metadata + 一張小縮圖,不寫入任何資料)。沒有縮圖或取得失敗回傳 None,不報錯。
+#[tauri::command]
+async fn file_thumbnail(st: State<'_, AppState>, id: i64, path: String, state: String) -> R<Option<String>> {
+    let (device, local) = {
+        let s = store(&st)?;
+        let device = s.get_device(id).map_err(err)?;
+        let local = if state == "synced" { s.thumb_path_for(id, &path).map_err(err)? } else { None };
+        (device, local)
+    };
+    if let Some(rel) = local {
+        let full = BlobStore::new(st.data.blobs_dir()).path_of(&rel);
+        if let Ok(bytes) = std::fs::read(&full) {
+            let ext = rel.rsplit_once('.').map_or("png", |(_, e)| e);
+            return Ok(Some(image_data_url(ext, &bytes)));
+        }
+    }
+    let Ok(client) = MoonrakerClient::for_device(&device, ClientOptions::default()) else {
+        return Ok(None);
+    };
+    let Ok(meta) = client.file_metadata(&path).await else {
+        return Ok(None);
+    };
+    let Some((thumb, ext)) = extractor_core::preview_thumbnail(&path, &meta, 100) else {
+        return Ok(None);
+    };
+    Ok(client
+        .download(&thumb, 1024 * 1024)
+        .await
+        .ok()
+        .map(|b| image_data_url(&ext, &b)))
+}
+
 #[derive(Serialize)]
 struct BusyDto {
     id: i64,
@@ -359,6 +400,7 @@ fn main() {
             load_spec,
             list_device_files,
             fetch_device_files,
+            file_thumbnail,
             check_busy,
             start_sync,
             cancel_sync,

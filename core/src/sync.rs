@@ -328,6 +328,22 @@ fn largest_thumbnail(metadata: &serde_json::Value) -> Option<String> {
         .map(|(_, rel)| rel.to_string())
 }
 
+/// 清單預覽用的縮圖:挑「寬度 ≥ `min_width` 的最小一張」(省下 Pi 的傳輸量),都不夠大就用最大的。
+/// 回傳 (gcodes 根目錄下的完整相對路徑, 副檔名)。
+pub fn preview_thumbnail(gcode_path: &str, metadata: &serde_json::Value, min_width: u64) -> Option<(String, String)> {
+    let list = metadata["thumbnails"].as_array()?;
+    let candidates = list.iter().filter_map(|t| {
+        let rel = t["relative_path"].as_str()?;
+        Some((t["width"].as_u64().unwrap_or(0), t["height"].as_u64().unwrap_or(0), rel))
+    });
+    let pick = candidates
+        .clone()
+        .filter(|(w, _, _)| *w >= min_width)
+        .min_by_key(|(w, h, _)| w * h)
+        .or_else(|| candidates.max_by_key(|(w, h, _)| w * h))?;
+    Some((join_dir(gcode_path, pick.2), ext_of(pick.2).to_string()))
+}
+
 /// 縮圖路徑是相對於 G-code 所在目錄,組成 gcodes 根目錄下的完整相對路徑。
 fn join_dir(gcode_path: &str, rel: &str) -> String {
     match gcode_path.rsplit_once('/') {
@@ -345,6 +361,21 @@ mod tests {
     use super::*;
     use crate::device::NewDevice;
     use crate::moonraker::tests::{make_job, FakeSource};
+
+    #[test]
+    fn preview_thumbnail_prefers_smallest_adequate() {
+        let m = json!({"thumbnails": [
+            {"width": 32, "height": 32, "relative_path": ".thumbs/a-32x32.png"},
+            {"width": 300, "height": 300, "relative_path": ".thumbs/a-300x300.png"},
+            {"width": 128, "height": 128, "relative_path": ".thumbs/a-128x128.png"},
+        ]});
+        let (p, e) = preview_thumbnail("sub/a.gcode", &m, 100).unwrap();
+        assert_eq!((p.as_str(), e.as_str()), ("sub/.thumbs/a-128x128.png", "png"));
+        // 都不夠大 → 退而求其次用最大的
+        let (p, _) = preview_thumbnail("a.gcode", &m, 1000).unwrap();
+        assert_eq!(p, ".thumbs/a-300x300.png");
+        assert!(preview_thumbnail("a.gcode", &json!({}), 100).is_none());
+    }
 
     #[tokio::test]
     async fn first_then_incremental_sync() {

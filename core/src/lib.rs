@@ -23,6 +23,6 @@ pub use history::{HistoryJob, HistoryPage};
 pub use moonraker::{ClientOptions, FileSource, HistorySource, MoonrakerClient, RemoteFile};
 pub use paths::DataDir;
 pub use sync::{
-    sync_device, sync_files, FileFilter, FileStage, FileSyncEvent, FileSyncOptions, FileSyncReport,
+    preview_thumbnail, sync_device, sync_files, FileFilter, FileStage, FileSyncEvent, FileSyncOptions, FileSyncReport,
     SyncEvent, SyncOptions, SyncReport,
 };

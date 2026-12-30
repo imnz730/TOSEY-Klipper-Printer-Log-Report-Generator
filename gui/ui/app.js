@@ -146,6 +146,8 @@ async function refreshPicker() {
   if (seq !== listSeq) return;
   if (!files) { state.files = []; box.replaceChildren(h('div', { class: 'warn', style: 'padding:.5rem' }, '無法取得清單 (設備未連線?)')); status.textContent = ''; $('#s-list-count').textContent = '—'; return; }
   state.files = files;
+  state.filesDevice = ids[0];
+  for (const [k, v] of thumbCache) if (!v) thumbCache.delete(k);   // 失敗的在重新整理時重試
   status.textContent = `更新於 ${new Date().toLocaleTimeString()}`;
   renderPicker();
 }
@@ -156,20 +158,54 @@ const visibleFiles = () => {
   return state.files.filter(f => !q || f.path.toLowerCase().includes(q));
 };
 
+/** 清單縮圖:只在列捲進可視範圍時才載入,一次一張 (已同步的讀本機,其餘向設備唯讀取得)。 */
+const thumbCache = new Map();           // key → data URL;'' = 沒有縮圖或取得失敗
+let thumbObserver = null, thumbQueue = [], thumbBusy = false;
+const thumbKey = f => `${state.filesDevice}|${f.path}|${f.size}|${f.modified}`;
+
+async function pumpThumbs() {
+  if (thumbBusy) return;
+  thumbBusy = true;
+  while (thumbQueue.length) {
+    const t = thumbQueue.shift();
+    if (t.seq !== listSeq || !t.cell.isConnected) continue;   // 清單已換掉或列已不在畫面上
+    const url = (await call('file_thumbnail', { id: state.filesDevice, path: t.f.path, state: t.f.state }, { quiet: true })) || '';
+    thumbCache.set(t.key, url);
+    if (t.cell.isConnected) t.cell.replaceChildren(thumbNode(url));
+  }
+  thumbBusy = false;
+}
+const thumbNode = url => url ? h('img', { src: url, alt: '' }) : h('span', { class: 'ph' }, '—');
+
+function thumbCell(f) {
+  const key = thumbKey(f), cell = h('td', { class: 'pthumb' });
+  if (thumbCache.has(key)) { cell.append(thumbNode(thumbCache.get(key))); return cell; }
+  cell.append(h('span', { class: 'ph' }, ''));
+  cell._load = () => { thumbQueue.push({ f, key, cell, seq: listSeq }); pumpThumbs(); };
+  thumbObserver.observe(cell);
+  return cell;
+}
+
 function renderPicker() {
+  thumbObserver?.disconnect();
+  thumbQueue = [];
+  thumbObserver = new IntersectionObserver(es => es.forEach(e => {
+    if (e.isIntersecting) { thumbObserver.unobserve(e.target); e.target._load?.(); }
+  }), { root: $('#s-list'), rootMargin: '120px' });
   const rows = visibleFiles();
   const body = rows.map(f => {
     const [txt, cls] = STATE_TAG[f.state];
     return h('tr', {},
       h('td', { style: 'width:1.6rem' }, h('input', { type: 'checkbox', checked: pickSync.has(f.path),
         onchange: e => { e.target.checked ? pickSync.add(f.path) : pickSync.delete(f.path); renderPickCount(); } })),
+      thumbCell(f),
       h('td', { style: 'word-break:break-all' }, f.path),
       h('td', { class: 'num' }, `${(f.size / 1048576).toFixed(1)} MB`),
       h('td', { class: 'num' }, f.modified ? new Date(f.modified * 1000).toLocaleString() : ''),
       h('td', {}, h('span', { class: `tag ${cls}` }, txt), f.has_gcode ? h('span', { class: 'tag x' }, 'G-code 已下載') : ''));
   });
   $('#s-list').replaceChildren(rows.length
-    ? h('table', {}, h('thead', {}, h('tr', {}, h('th', {}), h('th', {}, '檔名'), h('th', {}, '大小'), h('th', {}, '修改時間'), h('th', {}, '狀態'))), h('tbody', {}, body))
+    ? h('table', {}, h('thead', {}, h('tr', {}, h('th', {}), h('th', {}, '縮圖'), h('th', {}, '檔名'), h('th', {}, '大小'), h('th', {}, '修改時間'), h('th', {}, '狀態'))), h('tbody', {}, body))
     : h('div', { class: 'muted', style: 'padding:.5rem' }, state.files.length ? '沒有符合篩選的檔案' : '設備上沒有 G-code 檔案'));
   renderPickCount();
 }
