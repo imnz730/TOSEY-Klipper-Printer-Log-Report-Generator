@@ -11,7 +11,7 @@ use std::sync::Arc;
 use extractor_core::report::fields::{CellKind, DEFAULT_COLUMNS, FIELDS};
 use extractor_core::{
     build_report, html_to_pdf, render_html, render_xlsx, BlobStore, ClientOptions, DataDir, Device,
-    DevicePatch, FileSource, MoonrakerClient, NewDevice, ReportSpec, Store,
+    DevicePatch, FileMeta, FileSource, MoonrakerClient, NewDevice, ReportSpec, Store,
 };
 use serde::Serialize;
 use tauri::{AppHandle, State};
@@ -250,6 +250,13 @@ struct RemoteFileDto {
     /// new = 本機沒有;changed = 設備上已變動;synced = 已同步且未變
     state: &'static str,
     has_gcode: bool,
+    /// 切片中繼資料 (已同步且未變動才有;其餘由 `file_details` 即時補上)
+    meta: Option<FileMeta>,
+    /// 列印歷史統計 (來自已同步的歷史紀錄)
+    prints: u32,
+    completed: u32,
+    last_print: Option<f64>,
+    last_status: Option<String>,
 }
 
 /// 直接向設備取得 G-code 清單 (唯讀,只發一次 `/server/files/list`,不下載任何檔案),
@@ -257,7 +264,7 @@ struct RemoteFileDto {
 #[tauri::command]
 async fn fetch_device_files(st: State<'_, AppState>, id: i64) -> R<Vec<RemoteFileDto>> {
     // Store 不是 Send,要在 await 之前釋放
-    let (device, local) = {
+    let (device, local, metas, stats) = {
         let s = store(&st)?;
         let device = s.get_device(id).map_err(err)?;
         let local: std::collections::HashMap<String, extractor_core::db::FileRow> = s
@@ -266,7 +273,7 @@ async fn fetch_device_files(st: State<'_, AppState>, id: i64) -> R<Vec<RemoteFil
             .into_iter()
             .map(|f| (f.path.clone(), f))
             .collect();
-        (device, local)
+        (device, local, s.file_metadata_map(id).map_err(err)?, s.job_stats_by_filename(id).map_err(err)?)
     };
     let client = MoonrakerClient::for_device(&device, ClientOptions::default()).map_err(err)?;
     let mut files = client.list_files().await.map_err(err)?;
@@ -280,9 +287,16 @@ async fn fetch_device_files(st: State<'_, AppState>, id: i64) -> R<Vec<RemoteFil
                 Some(l) if l.size != f.size || (l.modified - f.modified).abs() > 0.001 => "changed",
                 Some(_) => "synced",
             };
+            // 檔名在列印歷史裡是完整相對路徑,與清單路徑一致
+            let stat = stats.get(&f.path);
             RemoteFileDto {
                 state,
                 has_gcode: l.is_some_and(|l| l.gcode_path.is_some()),
+                meta: if state == "synced" { metas.get(&f.path).and_then(FileMeta::from_json) } else { None },
+                prints: stat.map_or(0, |s| s.count),
+                completed: stat.map_or(0, |s| s.completed),
+                last_print: stat.and_then(|s| s.last_start),
+                last_status: stat.and_then(|s| s.last_status.clone()),
                 path: f.path,
                 size: f.size,
                 modified: f.modified,
@@ -299,10 +313,18 @@ fn image_data_url(ext: &str, bytes: &[u8]) -> String {
     format!("data:{mime};base64,{}", extractor_core::report::html::base64(bytes))
 }
 
-/// 清單用的縮圖 (data URL)。已同步且未變動的檔案直接讀本機;否則向設備唯讀取得
-/// (一次 metadata + 一張小縮圖,不寫入任何資料)。沒有縮圖或取得失敗回傳 None,不報錯。
+#[derive(Serialize)]
+struct FileDetails {
+    /// 縮圖 (data URL)
+    thumb: Option<String>,
+    /// 切片中繼資料欄位 (已同步檔案由清單帶入,這裡只在即時向設備取得時才有)
+    meta: Option<FileMeta>,
+}
+
+/// 清單用的詳細資料:縮圖 + 中繼資料欄位。已同步且未變動的檔案直接讀本機縮圖;
+/// 否則向設備唯讀取得 (一次 metadata + 一張小縮圖,不寫入任何資料)。取得失敗回傳空值,不報錯。
 #[tauri::command]
-async fn file_thumbnail(st: State<'_, AppState>, id: i64, path: String, state: String) -> R<Option<String>> {
+async fn file_details(st: State<'_, AppState>, id: i64, path: String, state: String) -> R<FileDetails> {
     let (device, local) = {
         let s = store(&st)?;
         let device = s.get_device(id).map_err(err)?;
@@ -313,23 +335,22 @@ async fn file_thumbnail(st: State<'_, AppState>, id: i64, path: String, state: S
         let full = BlobStore::new(st.data.blobs_dir()).path_of(&rel);
         if let Ok(bytes) = std::fs::read(&full) {
             let ext = rel.rsplit_once('.').map_or("png", |(_, e)| e);
-            return Ok(Some(image_data_url(ext, &bytes)));
+            return Ok(FileDetails { thumb: Some(image_data_url(ext, &bytes)), meta: None });
         }
     }
+    let empty = FileDetails { thumb: None, meta: None };
     let Ok(client) = MoonrakerClient::for_device(&device, ClientOptions::default()) else {
-        return Ok(None);
+        return Ok(empty);
     };
-    let Ok(meta) = client.file_metadata(&path).await else {
-        return Ok(None);
+    let Ok(raw) = client.file_metadata(&path).await else {
+        return Ok(empty);
     };
-    let Some((thumb, ext)) = extractor_core::preview_thumbnail(&path, &meta, 100) else {
-        return Ok(None);
+    let meta = FileMeta::from_json(&raw);
+    let thumb = match extractor_core::preview_thumbnail(&path, &raw, 100) {
+        Some((rel, ext)) => client.download(&rel, 1024 * 1024).await.ok().map(|b| image_data_url(&ext, &b)),
+        None => None,
     };
-    Ok(client
-        .download(&thumb, 1024 * 1024)
-        .await
-        .ok()
-        .map(|b| image_data_url(&ext, &b)))
+    Ok(FileDetails { thumb, meta })
 }
 
 #[derive(Serialize)]
@@ -400,7 +421,7 @@ fn main() {
             load_spec,
             list_device_files,
             fetch_device_files,
-            file_thumbnail,
+            file_details,
             check_busy,
             start_sync,
             cancel_sync,

@@ -34,12 +34,19 @@ th{font-size:.8rem;color:var(--muted);font-weight:600}
 .checks label{display:flex;align-items:center;gap:.3rem;cursor:pointer}
 .scroll{max-height:200px;overflow:auto;border:1px solid var(--line);border-radius:6px;padding:.3rem .5rem}
 .scroll label{display:flex;align-items:center;gap:.4rem;padding:.05rem 0;cursor:pointer;word-break:break-all}
-.scroll.tall{max-height:340px;padding:0}
+.scroll.tall{max-height:460px;padding:0;overflow:auto}
 .scroll.tall table{font-size:.85rem}
 .scroll.tall th{position:sticky;top:0;background:#f5f7fa;z-index:1}
 .scroll.tall td,.scroll.tall th{padding:.2rem .5rem}
 .scroll.tall tr:hover td{background:#f0f6fb}
-.scroll.tall th:nth-child(4),.scroll.tall th:nth-child(5){text-align:right}
+.scroll.tall td,.scroll.tall th{white-space:nowrap}
+.scroll.tall td.name{white-space:normal;word-break:break-all;min-width:18rem}
+.scroll.tall th.num{text-align:right}
+.scroll.tall th.sortable{cursor:pointer;user-select:none}
+.scroll.tall th.sortable:hover{color:var(--accent)}
+.scroll.tall .arrow{color:var(--accent)}
+.scroll.tall tbody tr{cursor:pointer}
+.scroll.tall tbody tr.sel td{background:#dcebfa}
 .scroll.tall td.pthumb{width:56px;height:56px;padding:2px 4px;text-align:center}
 .scroll.tall td.pthumb img{display:block;width:48px;height:48px;object-fit:contain;margin:auto;border-radius:3px;background:#f0f2f5}
 .scroll.tall td.pthumb .ph{display:block;width:48px;height:48px;line-height:48px;margin:auto;color:var(--muted);background:#f5f7fa;border-radius:3px}

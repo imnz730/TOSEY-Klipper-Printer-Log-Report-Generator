@@ -147,75 +147,193 @@ async function refreshPicker() {
   if (!files) { state.files = []; box.replaceChildren(h('div', { class: 'warn', style: 'padding:.5rem' }, '無法取得清單 (設備未連線?)')); status.textContent = ''; $('#s-list-count').textContent = '—'; return; }
   state.files = files;
   state.filesDevice = ids[0];
-  for (const [k, v] of thumbCache) if (!v) thumbCache.delete(k);   // 失敗的在重新整理時重試
+  for (const [k, v] of detailsCache) if (!v.thumb && !v.meta) detailsCache.delete(k);   // 失敗的在重新整理時重試
+  allQ = []; loadAll = null; updateLoadAllUi();
   status.textContent = `更新於 ${new Date().toLocaleTimeString()}`;
   renderPicker();
 }
 
 const STATE_TAG = { new: ['新檔', 'new'], changed: ['已變動', 'changed'], synced: ['已同步', 'synced'] };
-const visibleFiles = () => {
+const STATUS_ZH = { completed: '完成', cancelled: '取消', error: '錯誤', in_progress: '進行中', interrupted: '中斷', klippy_shutdown: '異常關機', klippy_disconnect: '斷線' };
+
+const fmtTime = t => new Date(t * 1000).toLocaleString();
+const fmtDur = s => { s = Math.round(s); const hh = Math.floor(s / 3600), mm = Math.floor(s % 3600 / 60); return hh ? `${hh}h ${String(mm).padStart(2, '0')}m` : `${mm}m`; };
+const trim = (v, d) => String(+Number(v).toFixed(d));
+const meta = k => f => f.meta?.[k];
+
+/** 清單欄位:get 取排序/顯示用的值 (null = 未知,排序時一律排最後);fmt 轉成顯示文字。 */
+const PCOLS = [
+  { k: 'path', t: '檔名', get: f => f.path, cls: 'name' },
+  { k: 'size', t: '大小', get: f => f.size, fmt: v => `${(v / 1048576).toFixed(1)} MB`, num: 1 },
+  { k: 'modified', t: '修改時間', get: f => f.modified || null, fmt: fmtTime, num: 1 },
+  { k: 'state', t: '狀態', get: f => ({ new: 0, changed: 1, synced: 2 })[f.state], tag: 1 },
+  { k: 'est', t: '預估時間', get: meta('estimated_time'), fmt: fmtDur, num: 1 },
+  { k: 'ftype', t: '耗材種類', get: meta('filament_type') },
+  { k: 'fname', t: '耗材名稱', get: meta('filament_name') },
+  { k: 'flen', t: '耗材長度 (m)', get: meta('filament_length_m'), fmt: v => v.toFixed(1), num: 1 },
+  { k: 'fwt', t: '耗材重量 (g)', get: meta('filament_weight_g'), fmt: v => v.toFixed(1), num: 1 },
+  { k: 'lh', t: '層高', get: meta('layer_height'), fmt: v => trim(v, 3), num: 1 },
+  { k: 'flh', t: '首層層高', get: meta('first_layer_height'), fmt: v => trim(v, 3), num: 1 },
+  { k: 'nozzle', t: '噴嘴', get: meta('nozzle_diameter'), fmt: v => trim(v, 2), num: 1 },
+  { k: 'layers', t: '層數', get: meta('layer_count'), num: 1 },
+  { k: 'oh', t: '物件高 (mm)', get: meta('object_height'), fmt: v => trim(v, 1), num: 1 },
+  { k: 'bed', t: '首層床溫', get: meta('bed_temp'), fmt: v => `${trim(v, 0)}°C`, num: 1 },
+  { k: 'ext', t: '首層噴頭溫', get: meta('extruder_temp'), fmt: v => `${trim(v, 0)}°C`, num: 1 },
+  { k: 'slicer', t: '切片軟體', get: meta('slicer') },
+  { k: 'prints', t: '列印次數', get: f => f.prints, num: 1 },
+  { k: 'done', t: '完成次數', get: f => f.completed, num: 1 },
+  { k: 'lastp', t: '最近列印', get: f => f.last_print, fmt: fmtTime, num: 1 },
+  { k: 'lasts', t: '最近結果', get: f => f.last_status, fmt: v => STATUS_ZH[v] ?? v },
+  { k: 'gcode', t: 'G-code', get: f => (f.has_gcode ? 1 : 0), fmt: v => (v ? '已下載' : '—') },
+];
+const listSort = { k: 'path', dir: 1 };
+const isBlank = v => v == null || v === '';
+
+function sortedFiles() {
   const q = $('#s-list-filter').value.trim().toLowerCase();
-  return state.files.filter(f => !q || f.path.toLowerCase().includes(q));
-};
+  const col = PCOLS.find(c => c.k === listSort.k) ?? PCOLS[0];
+  const coll = new Intl.Collator('zh-Hant', { numeric: true, sensitivity: 'base' });
+  return state.files.filter(f => !q || f.path.toLowerCase().includes(q)).sort((a, b) => {
+    const x = col.get(a), y = col.get(b), bx = isBlank(x), by = isBlank(y);
+    if (bx !== by) return bx ? 1 : -1;                                   // 未知值永遠排最後
+    const r = bx ? 0 : (typeof x === 'number' && typeof y === 'number' ? x - y : coll.compare(String(x), String(y)));
+    return r * listSort.dir || coll.compare(a.path, b.path);
+  });
+}
+const visibleFiles = () => rowEls.map(r => r.f);
 
-/** 清單縮圖:只在列捲進可視範圍時才載入,一次一張 (已同步的讀本機,其餘向設備唯讀取得)。 */
-const thumbCache = new Map();           // key → data URL;'' = 沒有縮圖或取得失敗
-let thumbObserver = null, thumbQueue = [], thumbBusy = false;
-const thumbKey = f => `${state.filesDevice}|${f.path}|${f.size}|${f.modified}`;
+/** 縮圖與中繼資料:只在列捲進可視範圍時才載入,一次一個請求 (已同步的讀本機,其餘向設備唯讀取得)。 */
+const detailsCache = new Map();         // key → {thumb, meta};thumb '' = 沒有縮圖或取得失敗
+let thumbObserver = null, visQ = [], allQ = [], detailBusy = false, loadAll = null;
+let rowEls = [], rowByPath = new Map(), anchor = -1;
+const detailKey = f => `${state.filesDevice}|${f.path}|${f.size}|${f.modified}`;
+const thumbNode = url => (url ? h('img', { src: url, alt: '' }) : h('span', { class: 'ph' }, ''));
 
-async function pumpThumbs() {
-  if (thumbBusy) return;
-  thumbBusy = true;
-  while (thumbQueue.length) {
-    const t = thumbQueue.shift();
-    if (t.seq !== listSeq || !t.cell.isConnected) continue;   // 清單已換掉或列已不在畫面上
-    const url = (await call('file_thumbnail', { id: state.filesDevice, path: t.f.path, state: t.f.state }, { quiet: true })) || '';
-    thumbCache.set(t.key, url);
-    if (t.cell.isConnected) t.cell.replaceChildren(thumbNode(url));
+function applyCached(f) {
+  const c = detailsCache.get(detailKey(f));
+  if (c?.meta) f.meta = c.meta;
+  return c;
+}
+
+function cellText(col, f) {
+  const v = col.get(f);
+  if (isBlank(v)) return '—';
+  return col.fmt ? col.fmt(v) : String(v);
+}
+
+function fillRow(r) {
+  const f = r.f, c = applyCached(f);
+  for (const col of PCOLS) {
+    const td = r.cells[col.k];
+    if (col.tag) { const [txt, cls] = STATE_TAG[f.state]; td.replaceChildren(h('span', { class: `tag ${cls}` }, txt)); }
+    else td.textContent = cellText(col, f);
   }
-  thumbBusy = false;
+  if (c) r.thumb.replaceChildren(thumbNode(c.thumb));
 }
-const thumbNode = url => url ? h('img', { src: url, alt: '' }) : h('span', { class: 'ph' }, '—');
 
-function thumbCell(f) {
-  const key = thumbKey(f), cell = h('td', { class: 'pthumb' });
-  if (thumbCache.has(key)) { cell.append(thumbNode(thumbCache.get(key))); return cell; }
-  cell.append(h('span', { class: 'ph' }, ''));
-  cell._load = () => { thumbQueue.push({ f, key, cell, seq: listSeq }); pumpThumbs(); };
-  thumbObserver.observe(cell);
-  return cell;
+async function pumpDetails() {
+  if (detailBusy) return;
+  detailBusy = true;
+  while (visQ.length || allQ.length) {
+    const fromAll = !visQ.length;
+    const f = fromAll ? allQ.shift() : visQ.shift();
+    const r = rowByPath.get(f.path);
+    f._queued = false;
+    if (f._seq !== listSeq) continue;                                  // 清單已換掉
+    if (!fromAll && !r?.tr.isConnected) continue;                      // 捲走了就不載
+    if (detailsCache.has(detailKey(f))) continue;
+    const d = await call('file_details', { id: state.filesDevice, path: f.path, state: f.state }, { quiet: true });
+    if (f._seq !== listSeq) continue;
+    detailsCache.set(detailKey(f), { thumb: d?.thumb || '', meta: d?.meta ?? null });
+    const cur = rowByPath.get(f.path);
+    if (cur) fillRow(cur);                                             // 原地更新,不重排 (避免列在眼前跳動)
+    if (loadAll) { loadAll.done += 1; updateLoadAllUi(); }
+  }
+  detailBusy = false;
+  if (loadAll && loadAll.done >= loadAll.total) finishLoadAll();
 }
+function enqueue(f, all) {
+  if (f._queued || detailsCache.has(detailKey(f))) return;
+  f._queued = true; f._seq = listSeq;
+  (all ? allQ : visQ).push(f);
+  pumpDetails();
+}
+
+function updateLoadAllUi() {
+  const b = $('#s-list-details');
+  b.textContent = loadAll ? `停止載入 (${loadAll.done}/${loadAll.total})` : '載入全部詳細資料';
+}
+function finishLoadAll() { loadAll = null; updateLoadAllUi(); renderPicker(); }   // 全部補齊後重排,排序才準
+$('#s-list-details').addEventListener('click', () => {
+  if (loadAll) { allQ.forEach(f => { f._queued = false; }); allQ = []; loadAll = null; updateLoadAllUi(); renderPicker(); return; }
+  const todo = state.files.filter(f => !detailsCache.has(detailKey(f)) && (f.state !== 'synced' || !f.meta));
+  if (!todo.length) { toast('所有檔案的詳細資料都已載入', 'ok'); return; }
+  loadAll = { total: todo.length, done: 0 };
+  updateLoadAllUi();
+  todo.forEach(f => enqueue(f, true));
+});
+
+/** 勾選:點整列切換;按住 Shift 連到上次點的那一列 (範圍選取);Ctrl+A 全選顯示中。 */
+function setChecks() {
+  let on = 0;
+  rowEls.forEach(r => { const s = pickSync.has(r.f.path); on += s; r.cb.checked = s; r.tr.classList.toggle('sel', s); });
+  const hc = $('#s-hcb');
+  if (hc) { hc.checked = rowEls.length > 0 && on === rowEls.length; hc.indeterminate = on > 0 && on < rowEls.length; }
+  renderPickCount();
+}
+function onPick(i, e) {
+  if (e.shiftKey && anchor >= 0 && anchor < rowEls.length) {
+    const target = pickSync.has(rowEls[anchor].f.path);
+    const [a, b] = i < anchor ? [i, anchor] : [anchor, i];
+    for (let j = a; j <= b; j++) target ? pickSync.add(rowEls[j].f.path) : pickSync.delete(rowEls[j].f.path);
+  } else {
+    const p = rowEls[i].f.path;
+    pickSync.has(p) ? pickSync.delete(p) : pickSync.add(p);
+    anchor = i;
+  }
+  setChecks();
+}
+const setAllVisible = on => { rowEls.forEach(r => on ? pickSync.add(r.f.path) : pickSync.delete(r.f.path)); setChecks(); };
 
 function renderPicker() {
   thumbObserver?.disconnect();
-  thumbQueue = [];
+  visQ.forEach(f => { f._queued = false; }); visQ = [];
   thumbObserver = new IntersectionObserver(es => es.forEach(e => {
     if (e.isIntersecting) { thumbObserver.unobserve(e.target); e.target._load?.(); }
   }), { root: $('#s-list'), rootMargin: '120px' });
-  const rows = visibleFiles();
-  const body = rows.map(f => {
-    const [txt, cls] = STATE_TAG[f.state];
-    return h('tr', {},
-      h('td', { style: 'width:1.6rem' }, h('input', { type: 'checkbox', checked: pickSync.has(f.path),
-        onchange: e => { e.target.checked ? pickSync.add(f.path) : pickSync.delete(f.path); renderPickCount(); } })),
-      thumbCell(f),
-      h('td', { style: 'word-break:break-all' }, f.path),
-      h('td', { class: 'num' }, `${(f.size / 1048576).toFixed(1)} MB`),
-      h('td', { class: 'num' }, f.modified ? new Date(f.modified * 1000).toLocaleString() : ''),
-      h('td', {}, h('span', { class: `tag ${cls}` }, txt), f.has_gcode ? h('span', { class: 'tag x' }, 'G-code 已下載') : ''));
+  rowEls = []; rowByPath = new Map(); anchor = -1;
+  const files = sortedFiles();
+  const body = files.map((f, i) => {
+    const r = { f, cells: {}, thumb: h('td', { class: 'pthumb' }) };
+    r.cb = h('input', { type: 'checkbox' });
+    r.tr = h('tr', { onclick: e => onPick(i, e), onmousedown: e => { if (e.shiftKey) e.preventDefault(); } },
+      h('td', { style: 'width:1.6rem' }, r.cb), r.thumb,
+      PCOLS.map(c => (r.cells[c.k] = h('td', { class: [c.num && 'num', c.cls].filter(Boolean).join(' ') || null }))));
+    r.thumb._load = () => enqueue(f, false);
+    fillRow(r);
+    if (!detailsCache.has(detailKey(f))) thumbObserver.observe(r.thumb);
+    rowEls.push(r); rowByPath.set(f.path, r);
+    return r.tr;
   });
-  $('#s-list').replaceChildren(rows.length
-    ? h('table', {}, h('thead', {}, h('tr', {}, h('th', {}), h('th', {}, '縮圖'), h('th', {}, '檔名'), h('th', {}, '大小'), h('th', {}, '修改時間'), h('th', {}, '狀態'))), h('tbody', {}, body))
+  const head = h('tr', {},
+    h('th', {}, h('input', { type: 'checkbox', id: 's-hcb', title: '全選 / 全不選 (顯示中)', onchange: e => setAllVisible(e.target.checked) })),
+    h('th', {}, '縮圖'),
+    PCOLS.map(c => h('th', { class: `sortable${c.num ? ' num' : ''}`, title: '點擊排序',
+      onclick: () => { listSort.dir = listSort.k === c.k ? -listSort.dir : 1; listSort.k = c.k; renderPicker(); } },
+      c.t, h('span', { class: 'arrow' }, listSort.k === c.k ? (listSort.dir > 0 ? ' ▲' : ' ▼') : ''))));
+  $('#s-list').replaceChildren(files.length
+    ? h('table', {}, h('thead', {}, head), h('tbody', {}, body))
     : h('div', { class: 'muted', style: 'padding:.5rem' }, state.files.length ? '沒有符合篩選的檔案' : '設備上沒有 G-code 檔案'));
-  renderPickCount();
+  setChecks();
 }
 function renderPickCount() {
   const n = state.files.length;
   $('#s-list-count').textContent = pickSync.size ? `共 ${n} 個,已勾選 ${pickSync.size}` : `共 ${n} 個`;
 }
 $('#s-list-filter').addEventListener('input', renderPicker);
-$('#s-list-all').addEventListener('click', () => { visibleFiles().forEach(f => pickSync.add(f.path)); renderPicker(); });
-$('#s-list-none').addEventListener('click', () => { pickSync.clear(); renderPicker(); });
+$('#s-list-all').addEventListener('click', () => setAllVisible(true));
+$('#s-list-none').addEventListener('click', () => { pickSync.clear(); setChecks(); });
+$('#s-list').addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a') { e.preventDefault(); setAllVisible(true); } });
 $('#s-list-refresh').addEventListener('click', refreshPicker);
 
 function logLine(text, cls = '') {

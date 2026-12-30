@@ -62,15 +62,16 @@
   </div>
   <div class="card">
     <h3>2. 設備上的 G-code 清單 <span id="s-list-count" class="pill">—</span></h3>
-    <p class="muted" style="margin:.1rem 0 .5rem">只列出清單 (向設備發一次唯讀請求,不下載任何檔案)。勾選要處理的檔案;<b>都不勾 = 處理清單中全部</b>。</p>
+    <p class="muted" style="margin:.1rem 0 .5rem">只列出清單 (向設備發一次唯讀請求,不下載任何檔案)。點整列即可勾選,<b>按住 Shift 點選可連續多選</b>,Ctrl+A 全選;點欄位標題排序。<b>都不勾 = 處理清單中全部</b>。</p>
     <div class="row" style="margin-bottom:.4rem">
       <input id="s-list-filter" type="text" placeholder="篩選檔名…" style="width:260px">
       <button class="b sm" id="s-list-all">全選(顯示中)</button>
       <button class="b sm" id="s-list-none">全不選</button>
       <button class="b sm" id="s-list-refresh">重新整理清單</button>
+      <button class="b sm" id="s-list-details" title="逐一向設備唯讀查詢新檔/已變動檔案的切片資訊與縮圖 (一次一個請求),完成後才能完整依這些欄位排序">載入全部詳細資料</button>
       <span id="s-list-status" class="muted"></span>
     </div>
-    <div id="s-list" class="scroll tall"></div>
+    <div id="s-list" class="scroll tall" tabindex="0"></div>
   </div>
   <div class="card">
     <h3>3. 勾選要同步的資料</h3>

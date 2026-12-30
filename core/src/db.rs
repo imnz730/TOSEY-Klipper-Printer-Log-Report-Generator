@@ -77,6 +77,15 @@ pub struct FileRow {
     pub gcode_path: Option<String>,
 }
 
+/// 某個檔名在列印歷史中的統計。
+#[derive(Debug, Clone)]
+pub struct JobStat {
+    pub count: u32,
+    pub completed: u32,
+    pub last_start: Option<f64>,
+    pub last_status: Option<String>,
+}
+
 /// 列表顯示用的列印工作摘要 (附設備名稱,標示資料來源)。
 #[derive(Debug, Clone)]
 pub struct JobRow {
@@ -293,6 +302,43 @@ impl Store {
             })
         })?;
         Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
+    }
+
+    /// 某設備已同步檔案的 Moonraker 中繼資料,以路徑為鍵。
+    pub fn file_metadata_map(&self, device_id: i64) -> Result<std::collections::HashMap<String, serde_json::Value>> {
+        let mut stmt = self
+            .conn
+            .prepare("SELECT path, metadata_json FROM files WHERE device_id = ?1")?;
+        let rows = stmt.query_map([device_id], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))?;
+        let mut out = std::collections::HashMap::new();
+        for row in rows {
+            let (path, json) = row?;
+            out.insert(path, serde_json::from_str(&json).unwrap_or(serde_json::Value::Null));
+        }
+        Ok(out)
+    }
+
+    /// 某設備每個檔名的列印統計 (來自已同步的列印歷史),以檔名為鍵。
+    pub fn job_stats_by_filename(&self, device_id: i64) -> Result<std::collections::HashMap<String, JobStat>> {
+        let mut stmt = self.conn.prepare(
+            "SELECT filename, COUNT(*), SUM(status = 'completed'), MAX(start_time),
+                    (SELECT j2.status FROM jobs j2
+                      WHERE j2.device_id = j.device_id AND j2.filename = j.filename
+                      ORDER BY j2.start_time DESC, j2.id DESC LIMIT 1)
+               FROM jobs j WHERE device_id = ?1 GROUP BY filename",
+        )?;
+        let rows = stmt.query_map([device_id], |r| {
+            Ok((
+                r.get::<_, String>(0)?,
+                JobStat {
+                    count: r.get::<_, i64>(1)? as u32,
+                    completed: r.get::<_, Option<i64>>(2)?.unwrap_or(0) as u32,
+                    last_start: r.get(3)?,
+                    last_status: r.get(4)?,
+                },
+            ))
+        })?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
     }
 
     /// 以 (device_id, remote_uid) 去重寫入,整批同一個交易。內容沒變的不重寫。
