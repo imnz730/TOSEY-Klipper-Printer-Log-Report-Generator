@@ -104,6 +104,38 @@ async fn ping_device(st: State<'_, AppState>, id: i64) -> R<String> {
     ))
 }
 
+#[derive(Serialize)]
+struct DeviceStatus {
+    online: bool,
+    klippy: Option<String>,
+    print_state: Option<String>,
+    version: Option<String>,
+    error: Option<String>,
+}
+
+/// 設備即時狀態 (唯讀,兩個小查詢:`/server/info` 與 `print_stats`)。連不上不算錯誤,回報 online=false。
+#[tauri::command]
+async fn device_status(st: State<'_, AppState>, id: i64) -> R<DeviceStatus> {
+    let device = store(&st)?.get_device(id).map_err(err)?;
+    let client = MoonrakerClient::for_device(&device, ClientOptions::default()).map_err(err)?;
+    Ok(match client.server_info().await {
+        Ok(info) => DeviceStatus {
+            online: true,
+            klippy: info.klippy_state,
+            print_state: client.print_state().await.ok().filter(|s| !s.is_empty()),
+            version: info.moonraker_version,
+            error: None,
+        },
+        Err(e) => DeviceStatus { online: false, klippy: None, print_state: None, version: None, error: Some(e.to_string()) },
+    })
+}
+
+/// 每台設備已同步的資料量與最近同步時間 (只讀本機資料庫)。
+#[tauri::command]
+fn device_overview(st: State<AppState>) -> R<Vec<extractor_core::DeviceOverview>> {
+    store(&st)?.device_overview().map_err(err)
+}
+
 // ───────────────────────── 報告 ─────────────────────────
 
 #[derive(Serialize)]
@@ -413,6 +445,8 @@ fn main() {
             update_device,
             remove_device,
             ping_device,
+            device_status,
+            device_overview,
             catalog,
             report_options,
             preview_report,

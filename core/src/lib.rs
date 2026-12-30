@@ -13,7 +13,7 @@ pub mod report;
 pub mod sync;
 
 pub use blobs::BlobStore;
-pub use db::{FileRecord, FileRow, JobFull, JobQuery, JobRow, JobStat, Store, UpsertCounts};
+pub use db::{DeviceOverview, FileRecord, FileRow, JobFull, JobQuery, JobRow, JobStat, Store, UpsertCounts};
 pub use filemeta::FileMeta;
 pub use report::{
     build_report, html::render_html, pdf::html_to_pdf, xlsx::render_xlsx, ReportData, ReportSpec,

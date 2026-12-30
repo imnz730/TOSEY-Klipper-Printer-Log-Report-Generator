@@ -164,6 +164,14 @@ impl MoonrakerClient {
     }
 
     /// 測試連線並取得版本資訊。
+    /// 目前的列印狀態 (`print_stats.state`:standby / printing / paused / complete / cancelled / error),唯讀。
+    pub async fn print_state(&self) -> Result<String> {
+        let r = self
+            .get("/printer/objects/query", &[("print_stats", String::new())])
+            .await?;
+        Ok(r["status"]["print_stats"]["state"].as_str().unwrap_or("").to_string())
+    }
+
     pub async fn server_info(&self) -> Result<ServerInfo> {
         let r = self.get("/server/info", &[]).await?;
         let s = |k: &str| r.get(k).and_then(Value::as_str).map(str::to_string);
@@ -202,11 +210,7 @@ impl HistorySource for MoonrakerClient {
 
 impl FileSource for MoonrakerClient {
     async fn is_printing(&self) -> Result<bool> {
-        let r = self
-            .get("/printer/objects/query", &[("print_stats", String::new())])
-            .await?;
-        let state = r["status"]["print_stats"]["state"].as_str().unwrap_or("");
-        Ok(matches!(state, "printing" | "paused"))
+        Ok(matches!(self.print_state().await?.as_str(), "printing" | "paused"))
     }
 
     async fn list_files(&self) -> Result<Vec<RemoteFile>> {

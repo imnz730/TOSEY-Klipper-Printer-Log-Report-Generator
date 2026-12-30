@@ -98,7 +98,7 @@ pub fn extract(key: &str, job: &JobFull) -> Cell {
     match key {
         "device" => Cell::Text(job.device_name.clone()),
         "filename" => Cell::Text(job.filename.clone()),
-        "status" => Cell::Text(job.status.clone()),
+        "status" => Cell::Text(status_label(&job.status).to_string()),
         "start_time" => opt(job.start_time, Cell::Time),
         "end_time" => opt(job.end_time, Cell::Time),
         "print_duration" => opt(job.print_duration, Cell::Duration),
@@ -117,5 +117,19 @@ pub fn extract(key: &str, job: &JobFull) -> Cell {
         "object_height" => num(&meta["object_height"]),
         "layer_count" => num(&meta["layer_count"]),
         _ => Cell::Empty,
+    }
+}
+
+/// 列印結果的顯示名稱;資料庫與篩選仍用 Moonraker 的原值,只有報告輸出時才翻成中文。
+pub fn status_label(status: &str) -> &str {
+    match status {
+        "completed" => "完成",
+        "cancelled" => "取消",
+        "error" => "錯誤",
+        "in_progress" => "進行中",
+        "interrupted" => "中斷",
+        "klippy_shutdown" => "異常關機",
+        "klippy_disconnect" => "斷線",
+        other => other,
     }
 }

@@ -8,7 +8,7 @@ use rust_xlsxwriter::{Chart, ChartType, Format, FormatBorder, Formula, Image, Wo
 
 const THUMB_PX: f64 = 52.0;
 
-use super::fields::Cell;
+use super::fields::{status_label, Cell};
 use super::html::cell_text;
 use super::timefmt::fmt_datetime;
 use super::{CellKind, MaterialTotal, ReportData, Section};
@@ -98,7 +98,7 @@ pub fn render_xlsx(d: &ReportData) -> Result<Vec<u8>> {
             ws.write_string_with_format(row, 1, "筆數", &bold)?;
             let first = row + 1;
             for (i, (status, n)) in d.summary.by_status.iter().enumerate() {
-                ws.write_string(first + i as u32, 0, status)?;
+                ws.write_string(first + i as u32, 0, status_label(status))?;
                 ws.write_number(first + i as u32, 1, *n as f64)?;
             }
             let last = first + d.summary.by_status.len() as u32 - 1;

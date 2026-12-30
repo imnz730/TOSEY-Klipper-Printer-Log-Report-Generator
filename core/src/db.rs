@@ -77,6 +77,16 @@ pub struct FileRow {
     pub gcode_path: Option<String>,
 }
 
+/// 設備頁用的資料量摘要。`last_synced_at` 為 SQLite 的 UTC 時間字串 (`YYYY-MM-DD HH:MM:SS`)。
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct DeviceOverview {
+    pub device_id: i64,
+    pub jobs: u64,
+    pub files: u64,
+    pub last_job_start: Option<f64>,
+    pub last_synced_at: Option<String>,
+}
+
 /// 某個檔名在列印歷史中的統計。
 #[derive(Debug, Clone)]
 pub struct JobStat {
@@ -299,6 +309,29 @@ impl Store {
                 modified: r.get(3)?,
                 thumb_path: r.get(4)?,
                 gcode_path: r.get(5)?,
+            })
+        })?;
+        Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
+    }
+
+    /// 每台設備的資料量與最近同步時間,供設備頁顯示。
+    pub fn device_overview(&self) -> Result<Vec<DeviceOverview>> {
+        let mut stmt = self.conn.prepare(
+            "SELECT d.id,
+                    (SELECT COUNT(*) FROM jobs j WHERE j.device_id = d.id),
+                    (SELECT COUNT(*) FROM files f WHERE f.device_id = d.id),
+                    (SELECT MAX(start_time) FROM jobs j WHERE j.device_id = d.id),
+                    (SELECT MAX(t) FROM (SELECT MAX(synced_at) AS t FROM jobs WHERE device_id = d.id
+                                         UNION ALL SELECT MAX(synced_at) FROM files WHERE device_id = d.id))
+               FROM devices d ORDER BY d.id",
+        )?;
+        let rows = stmt.query_map([], |r| {
+            Ok(DeviceOverview {
+                device_id: r.get(0)?,
+                jobs: r.get::<_, i64>(1)? as u64,
+                files: r.get::<_, i64>(2)? as u64,
+                last_job_start: r.get(3)?,
+                last_synced_at: r.get(4)?,
             })
         })?;
         Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
@@ -640,6 +673,40 @@ mod tests {
 
         let empty = s.add_device(NewDevice::new("B", "2.2.2.2")).unwrap();
         s.remove_device(empty.id).unwrap();
+    }
+
+    #[test]
+    fn job_stats_and_device_overview() {
+        let s = store();
+        let a = s.add_device(NewDevice::new("A", "1.1.1.1")).unwrap();
+        let b = s.add_device(NewDevice::new("B", "2.2.2.2")).unwrap();
+        let ins = |dev: i64, uid: &str, file: &str, status: &str, start: f64| {
+            s.conn
+                .execute(
+                    "INSERT INTO jobs (device_id, remote_uid, filename, status, start_time, raw_json)
+                     VALUES (?1, ?2, ?3, ?4, ?5, '{}')",
+                    params![dev, uid, file, status, start],
+                )
+                .unwrap();
+        };
+        ins(a.id, "1", "x.gcode", "completed", 100.0);
+        ins(a.id, "2", "x.gcode", "cancelled", 300.0); // 最近一次
+        ins(a.id, "3", "x.gcode", "completed", 200.0);
+        ins(a.id, "4", "sub/y.gcode", "completed", 150.0);
+        ins(b.id, "9", "x.gcode", "error", 50.0); // 別台設備不能混進來
+
+        let st = s.job_stats_by_filename(a.id).unwrap();
+        let x = &st["x.gcode"];
+        assert_eq!((x.count, x.completed), (3, 2));
+        assert_eq!(x.last_start, Some(300.0));
+        assert_eq!(x.last_status.as_deref(), Some("cancelled"));
+        assert_eq!(st["sub/y.gcode"].count, 1);
+
+        let ov = s.device_overview().unwrap();
+        assert_eq!((ov[0].device_id, ov[0].jobs, ov[0].files), (a.id, 4, 0));
+        assert_eq!(ov[0].last_job_start, Some(300.0));
+        assert!(ov[0].last_synced_at.is_some());
+        assert_eq!((ov[1].jobs, ov[1].last_job_start), (1, Some(50.0)));
     }
 
     #[test]

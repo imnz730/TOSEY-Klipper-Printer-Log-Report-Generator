@@ -3,7 +3,7 @@
 
 use std::fmt::Write;
 
-use super::fields::Cell;
+use super::fields::{status_label, Cell};
 use super::timefmt::{fmt_datetime, fmt_duration};
 use super::{CellKind, Column, ReportData, Section};
 
@@ -126,7 +126,7 @@ fn status_breakdown(h: &mut String, d: &ReportData) {
             h,
             "<div class=\"bar {c}\"><span style=\"width:9em\">{s}</span><i style=\"width:{w}px\"></i><span>{n}</span></div>\n",
             c = escape(status).replace(' ', "_"),
-            s = escape(status),
+            s = escape(status_label(status)),
         );
     }
     if d.summary.by_status.is_empty() {
