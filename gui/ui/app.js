@@ -374,6 +374,40 @@ const PCOLS = [
   { k: 'gcode', t: 'G-code', get: f => (f.has_gcode ? 1 : 0), fmt: v => (v ? '已下載' : '—') },
 ];
 const listSort = { k: 'path', dir: 1 };
+// 欄位顯示:檔名固定顯示,其餘可勾選;設定記在本機 (預設全部顯示)
+const BASIC_COLS = ['path', 'size', 'modified', 'state', 'est', 'ftype', 'flen', 'fwt'];
+const hiddenCols = new Set(store.get('sync.cols.hidden', []));
+const visCols = () => PCOLS.filter(c => c.k === 'path' || !hiddenCols.has(c.k));
+function setHiddenCols(keys) {
+  hiddenCols.clear(); keys.forEach(k => hiddenCols.add(k));
+  store.set('sync.cols.hidden', [...hiddenCols]);
+  const box = $('#s-list'), t = box.scrollTop, l = box.scrollLeft;
+  renderList(); box.scrollTop = t; box.scrollLeft = l;
+  paintColsBtn();
+}
+function paintColsBtn() { const n = visCols().length; $('#s-cols span').textContent = `欄位 ${n}/${PCOLS.length}`; }
+paintColsBtn();
+let colsPop = null;
+function closeColsPop() { colsPop?.remove(); colsPop = null; document.removeEventListener('mousedown', onPopOutside, true); document.removeEventListener('keydown', onPopKey, true); }
+const onPopOutside = e => { if (colsPop && !colsPop.contains(e.target) && !e.target.closest('#s-cols')) closeColsPop(); };
+const onPopKey = e => { if (e.key === 'Escape') { e.stopPropagation(); closeColsPop(); } };
+$('#s-cols').addEventListener('click', () => {
+  if (colsPop) return closeColsPop();
+  const items = PCOLS.map(c => {
+    const cb = h('input', { type: 'checkbox', class: 'cb', checked: c.k === 'path' || !hiddenCols.has(c.k), disabled: c.k === 'path',
+      onchange: () => setHiddenCols(PCOLS.filter(x => x.k !== c.k ? hiddenCols.has(x.k) : !cb.checked).map(x => x.k)) });
+    return h('label', { class: 'popitem' }, cb, h('span', {}, c.t), c.k === 'path' ? h('span', { class: 'muted small' }, '固定') : null);
+  });
+  const btn = $('#s-cols').getBoundingClientRect();
+  colsPop = h('div', { class: 'popover', role: 'dialog', 'aria-label': '選擇顯示欄位', style: { top: `${btn.bottom + 6}px`, left: `${Math.max(8, Math.min(btn.right - 290, innerWidth - 298))}px` } },
+    h('div', { class: 'pophead' }, h('b', {}, '顯示欄位'),
+      h('span', { class: 'grow' }),
+      h('button', { class: 'btn ghost sm', onclick: () => { setHiddenCols([]); closeColsPop(); } }, '全部顯示'),
+      h('button', { class: 'btn ghost sm', onclick: () => { setHiddenCols(PCOLS.filter(c => !BASIC_COLS.includes(c.k)).map(c => c.k)); closeColsPop(); } }, '僅基本')),
+    h('div', { class: 'poplist' }, items));
+  document.body.append(colsPop);
+  document.addEventListener('mousedown', onPopOutside, true); document.addEventListener('keydown', onPopKey, true);
+});
 const isBlank = v => v == null || v === '';
 const filterActive = () => sy.q.trim() !== '' || sy.stateFilter !== 'all';
 
@@ -402,6 +436,7 @@ function fillRow(r) {
   if (c?.meta) f.meta = c.meta;
   for (const col of PCOLS) {
     const td = r.cells[col.k];
+    if (!td) continue;                                                 // 此欄已隱藏
     if (col.node) td.replaceChildren(...col.node(f).filter(Boolean)); else td.textContent = cellText(col, f);
   }
   r.thumb.replaceChildren(c ? thumbNode(c.thumb) : h('span', { class: 'ph load' }));
@@ -436,7 +471,7 @@ function enqueue(f, all) {
 }
 function updateLoadAllUi() {
   const b = $('#s-details');
-  b.replaceChildren(ic(loadAll ? 'stop' : 'list', 'sm'), h('span', {}, loadAll ? `停止載入 (${loadAll.done}/${loadAll.total})` : '載入全部詳細資料'));
+  b.replaceChildren(ic(loadAll ? 'stop' : 'list', 'sm'), h('span', {}, loadAll ? `停止載入 (${loadAll.done}/${loadAll.total})` : '載入詳細資料'));
 }
 function finishLoadAll() { loadAll = null; updateLoadAllUi(); renderList(); toast('已載入全部詳細資料,可以依任何欄位排序了', 'ok'); }
 $('#s-details').addEventListener('click', () => {
@@ -513,7 +548,7 @@ function renderList() {
     r.cb = h('input', { type: 'checkbox', class: 'cb', tabIndex: -1 });
     r.tr = h('tr', { onclick: e => onPick(i, e), onmousedown: e => { if (e.shiftKey) e.preventDefault(); } },
       h('td', { class: 'chk' }, r.cb), r.thumb,
-      PCOLS.map(c => (r.cells[c.k] = h('td', { class: [c.num && 'num', c.cls].filter(Boolean).join(' ') }))));
+      visCols().map(c => (r.cells[c.k] = h('td', { class: [c.num && 'num', c.cls].filter(Boolean).join(' ') }))));
     r.thumb._load = () => enqueue(f, false);
     fillRow(r);
     if (!detailsCache.has(detailKey(f))) thumbObserver.observe(r.thumb);
@@ -523,7 +558,7 @@ function renderList() {
   const head = h('tr', {},
     h('th', { class: 'chk' }, h('input', { type: 'checkbox', class: 'cb', id: 's-hcb', title: '全選 / 全不選 (目前顯示的)', onchange: e => setAllVisible(e.target.checked) })),
     h('th', {}, ''),
-    PCOLS.map(c => h('th', { class: `sortable${c.num ? ' num' : ''}`, title: '點擊排序',
+    visCols().map(c => h('th', { class: `sortable${c.num ? ' num' : ''}`, title: '點擊排序',
       onclick: () => { listSort.dir = listSort.k === c.k ? -listSort.dir : 1; listSort.k = c.k; renderList(); } },
       c.t, h('span', { class: 'arrow' }, listSort.k === c.k ? (listSort.dir > 0 ? '▲' : '▼') : ''))));
   box.replaceChildren(files.length

@@ -263,8 +263,8 @@ table.t td.pthumb .ph.load { background: linear-gradient(90deg, var(--surface-2)
 /* ───────── 同步頁 ───────── */
 .sync-grid { grid-template-columns: minmax(0, 1fr) 328px; }
 .listcard { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
-.list-tools { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
-.list-tools .search { flex: 1 1 170px; max-width: 280px; min-width: 150px; }
+.list-tools { display: flex; align-items: center; gap: 8px; padding: 12px; border-bottom: 1px solid var(--line); flex-wrap: wrap; row-gap: 8px; }
+.list-tools .search { flex: 1 1 110px; max-width: 280px; min-width: 96px; }
 .selbar { display: flex; align-items: center; gap: 10px; padding: 7px 14px; font-size: 12.5px; background: var(--accent-soft); color: var(--accent-text); border-bottom: 1px solid var(--line); }
 .selbar b { font-weight: 650; }
 .selbar button { border: 0; background: none; color: inherit; cursor: pointer; text-decoration: underline; padding: 0; font-size: inherit; }
@@ -366,3 +366,11 @@ details.acc > .acc-body { padding: 2px 16px 16px; display: flex; flex-direction:
   .report-grid { grid-template-columns: 330px minmax(0, 1fr); }
   .page-head, .page-body { padding-left: 18px; padding-right: 18px; }
 }
+
+/* 欄位選擇浮窗 */
+.popover { position: fixed; z-index: 60; width: 290px; max-height: min(520px, 70vh); display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--sh-3); }
+.pophead { display: flex; align-items: center; gap: 4px; padding: 10px 10px 8px 14px; border-bottom: 1px solid var(--line); }
+.poplist { overflow: auto; padding: 6px; display: grid; grid-template-columns: 1fr 1fr; gap: 2px; }
+.popitem { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 8px; cursor: pointer; font-size: 13px; user-select: none; }
+.popitem:hover { background: var(--surface-2); }
+.popitem:has(input:disabled) { cursor: default; opacity: .7; }
