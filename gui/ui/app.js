@@ -125,10 +125,46 @@ const S = { devices: [], overview: new Map(), status: new Map(), syncing: false,
 function goto(page, ctx = {}) {
   $$('#nav button').forEach(b => b.classList.toggle('active', b.dataset.page === page));
   $$('.page').forEach(p => p.classList.toggle('active', p.id === `page-${page}`));
+  if (page === 'home') renderHomeProgress();
   if (page === 'sync') syncShow(ctx);
   if (page === 'report') reportShow(ctx);
 }
 $$('#nav button').forEach(b => b.addEventListener('click', () => goto(b.dataset.page)));
+
+// ═════════════════════════ 首頁 / 教學 ═════════════════════════
+document.addEventListener('click', e => {
+  const g = e.target.closest('[data-goto]'); if (g) { goto(g.dataset.goto); return; }
+  const s = e.target.closest('[data-scroll]'); if (!s) return;
+  const t = document.getElementById(s.dataset.scroll), body = $('#home-body');
+  if (t && body) body.scrollTo({ top: t.offsetTop - body.offsetTop - 8, behavior: 'smooth' });
+});
+function updateToc() {
+  const body = $('#home-body'); if (!body) return;
+  const ids = $$('#toc a').map(a => a.dataset.scroll), top = body.getBoundingClientRect().top + 40;
+  let cur = ids[0];
+  for (const id of ids) { const el = document.getElementById(id); if (el && el.getBoundingClientRect().top <= top) cur = id; }
+  if (body.scrollTop + body.clientHeight >= body.scrollHeight - 4) cur = ids[ids.length - 1];
+  $$('#toc a').forEach(a => a.classList.toggle('on', a.dataset.scroll === cur));
+}
+$('#home-body').addEventListener('scroll', updateToc, { passive: true });
+function renderHomeProgress() {
+  const box = $('#home-progress'); if (!box) return;
+  const nDev = S.devices.length;
+  const jobs = [...S.overview.values()].reduce((a, o) => a + (o.jobs || 0), 0);
+  const items = [
+    { done: nDev > 0, t: '新增設備', d: nDev ? `已新增 ${nDev} 台設備` : '先新增一台要擷取資料的機台', go: 'devices', btn: nDev ? '管理設備' : '新增設備' },
+    { done: jobs > 0, t: '同步資料', d: jobs ? `本機已有 ${jobs.toLocaleString()} 筆列印紀錄` : '把機台上的列印紀錄抓回本機', go: 'sync', btn: jobs ? '再次同步' : '前往同步', off: !nDev },
+    { done: false, t: '產出報告', d: jobs ? '資料已就緒,可以設定並匯出報告' : '同步完成後即可產出', go: 'report', btn: '前往報告', off: !jobs },
+  ];
+  const next = items.findIndex(i => !i.done);
+  box.replaceChildren(
+    h('h3', {}, ic(next < 0 ? 'check-circle' : 'play', 'sm'), next < 0 ? '都準備好了' : `你的進度 · 下一步:${items[next].t}`),
+    h('div', { class: 'prog-items' }, items.map((it, i) => h('div', { class: `prog-item${it.done ? ' done' : ''}${i === next ? ' next' : ''}` },
+      h('span', { class: 'pi-ic' }, it.done ? ic('check', 'sm') : String(i + 1)),
+      h('div', {}, h('b', {}, it.t), h('small', {}, it.d),
+        h('button', { class: `btn sm${i === next ? ' primary' : ''}`, disabled: !!it.off, onclick: () => goto(it.go) }, it.btn))))));
+}
+
 
 // ═════════════════════════ 設備 ═════════════════════════
 function statusBadge(id) {
@@ -199,6 +235,7 @@ async function loadDevices() {
   const ov = (await call('device_overview', {}, { quiet: true })) ?? [];
   S.overview = new Map(ov.map(o => [o.device_id, o]));
   renderDevices();
+  renderHomeProgress();
 }
 
 function deviceForm(d = null) {

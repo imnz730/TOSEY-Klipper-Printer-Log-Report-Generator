@@ -10,6 +10,7 @@
 
 <!-- 圖示集 (線條風格,24px 格線) -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v10h5v-6h4v6h5V10"/></symbol>
   <symbol id="i-printer" viewBox="0 0 24 24"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="9" rx="2"/><path d="M7 14h10v7H7z"/></symbol>
   <symbol id="i-sync" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 0-15.5-6.2L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 15.5 6.2L21 16"/><path d="M16 16h5v5"/></symbol>
   <symbol id="i-report" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 17v-3M12 17v-6M15 17v-4"/></symbol>
@@ -47,7 +48,8 @@
       <div class="bt"><b>Klipper 列印紀錄</b><small>擷取與報告 · TOSEY</small></div>
     </div>
     <nav class="nav" id="nav">
-      <button data-page="devices" class="active" title="設備"><svg class="i"><use href="#i-printer"/></svg><span class="nl">設備</span></button>
+      <button data-page="home" class="active" title="首頁"><svg class="i"><use href="#i-home"/></svg><span class="nl">首頁</span></button>
+      <button data-page="devices" title="設備"><svg class="i"><use href="#i-printer"/></svg><span class="nl">設備</span></button>
       <button data-page="sync" title="同步"><svg class="i"><use href="#i-sync"/></svg><span class="nl">同步</span><span class="dot" id="nav-dot" hidden></span></button>
       <button data-page="report" title="報告"><svg class="i"><use href="#i-report"/></svg><span class="nl">報告</span></button>
     </nav>
@@ -59,8 +61,376 @@
 
   <main class="main">
 
+    <!-- ═════════ 首頁 (使用教學) ═════════ -->
+    <section class="page active" id="page-home">
+      <div class="page-head">
+        <div class="titles">
+          <h1>首頁 · 使用教學</h1>
+          <p>從連線設備、同步資料,到匯出 Excel / HTML / PDF 報告,照著下面的步驟做就能完成。</p>
+        </div>
+        <div class="actions">
+          <button class="btn primary" data-goto="report"><svg class="i"><use href="#i-report"/></svg>直接前往報告</button>
+        </div>
+      </div>
+      <div class="page-body" id="home-body">
+        <div class="home">
+
+          <!-- 我的進度 (由 app.js 依實際資料填入) -->
+          <div class="card prog" id="home-progress"></div>
+
+          <!-- 流程總覽 -->
+          <div class="flow">
+            <button class="flow-item" data-scroll="g1"><span class="fn">1</span><svg class="i"><use href="#i-printer"/></svg><b>新增設備</b><small>填名稱與 IP</small></button>
+            <span class="flow-arrow"><svg class="i"><use href="#i-chev"/></svg></span>
+            <button class="flow-item" data-scroll="g2"><span class="fn">2</span><svg class="i"><use href="#i-sync"/></svg><b>同步資料</b><small>把紀錄抓回本機</small></button>
+            <span class="flow-arrow"><svg class="i"><use href="#i-chev"/></svg></span>
+            <button class="flow-item" data-scroll="g3"><span class="fn">3</span><svg class="i"><use href="#i-sliders"/></svg><b>設定報告</b><small>範圍、欄位、章節</small></button>
+            <span class="flow-arrow"><svg class="i"><use href="#i-chev"/></svg></span>
+            <button class="flow-item" data-scroll="g5"><span class="fn">4</span><svg class="i"><use href="#i-download"/></svg><b>預覽與匯出</b><small>Excel · HTML · PDF</small></button>
+          </div>
+
+          <div class="home-cols">
+            <nav class="toc" id="toc" aria-label="教學目錄">
+              <div class="toc-t">教學目錄</div>
+              <a data-scroll="g0">開始之前</a>
+              <a data-scroll="g1"><span>1</span>新增設備</a>
+              <a data-scroll="g2"><span>2</span>同步資料</a>
+              <a data-scroll="g3"><span>3</span>設定資料範圍</a>
+              <a data-scroll="g4"><span>4</span>選欄位與章節</a>
+              <a data-scroll="g5"><span>5</span>預覽與匯出</a>
+              <a data-scroll="g6"><span>6</span>範本:下次一鍵重做</a>
+              <a data-scroll="gr">情境範例</a>
+              <a data-scroll="gf">常見問題</a>
+              <a data-scroll="gk">快速鍵</a>
+            </nav>
+
+            <div class="guide">
+
+              <!-- ───── 開始之前 ───── -->
+              <article class="card gstep" id="g0">
+                <div class="gtext">
+                  <h2><span class="num pre"><svg class="i"><use href="#i-info"/></svg></span>開始之前</h2>
+                  <p class="lead">這個 app 會從 V-Core (Klipper / Moonraker) 機台把列印紀錄抓回你的電腦,再整理成報告。先確認下面四件事:</p>
+                  <ul class="checks">
+                    <li><b>電腦與機台在同一個網路</b>能在瀏覽器打開機台的 Mainsail 畫面就代表通了。</li>
+                    <li><b>機台已開機</b>Klipper 與 Moonraker 正常運作 (設備頁的狀態徽章會告訴你)。</li>
+                    <li><b>知道機台的位址</b>IP (例如 <code>192.168.1.50</code>) 或名稱 (例如 <code>vc4-300-enc-01.local</code>),直接貼瀏覽器網址也行。</li>
+                    <li><b>要輸出 PDF 需要 Edge 或 Chrome</b>Windows 10/11 通常已內建;只要 Excel 或 HTML 則不需要。</li>
+                  </ul>
+                  <div class="callout info"><svg class="i sm"><use href="#i-info"/></svg><div><b>對機台一律唯讀。</b>app 只「讀取」列印紀錄、檔案清單與縮圖,不會啟動、暫停或修改任何列印工作,也不會改動機台設定。</div></div>
+                </div>
+                <div class="gmock">
+                  <div class="mock">
+                    <div class="mock-bar"><i></i><i></i><i></i><span>資料流向</span></div>
+                    <div class="mock-body dataflow">
+                      <div class="df-box"><svg class="i"><use href="#i-printer"/></svg><b>V-Core 機台</b><small>Moonraker (唯讀)</small></div>
+                      <div class="df-arrow"><span>同步</span><svg class="i"><use href="#i-chev"/></svg></div>
+                      <div class="df-box acc"><svg class="i"><use href="#i-save"/></svg><b>本機資料庫</b><small>紀錄、縮圖,可備份</small></div>
+                      <div class="df-arrow"><span>匯出</span><svg class="i"><use href="#i-chev"/></svg></div>
+                      <div class="df-box ok"><svg class="i"><use href="#i-report"/></svg><b>報告檔</b><small>xlsx · html · pdf</small></div>
+                    </div>
+                    <div class="mock-note">報告只讀本機資料,所以同步之後,即使機台關機也能反覆產出報告。</div>
+                  </div>
+                </div>
+              </article>
+
+              <!-- ───── 1 新增設備 ───── -->
+              <article class="card gstep" id="g1">
+                <div class="gtext">
+                  <h2><span class="num">1</span>新增設備</h2>
+                  <p class="lead">先告訴 app 要連哪台機台。到左側「<b>設備</b>」→ 右上角「<b>新增設備</b>」,右邊會滑出表單。</p>
+                  <ol class="legend">
+                    <li><i class="pin s">1</i><div><b>顯示名稱</b>報告上會用這個名字標示資料來源,建議用客戶 + 機台編號,例如「客戶A-1號機」。之後隨時可以改名,歷史資料不受影響。</div></li>
+                    <li><i class="pin s">2</i><div><b>IP、主機名稱或網址</b>填 <code>192.168.1.50</code>、<code>vc4-300-enc-01.local</code>,或直接貼瀏覽器網址 <code>http://vc4-300-enc-01.local/</code>;網址後面的路徑與埠號會自動處理。</div></li>
+                    <li><i class="pin s">3</i><div><b>進階連線設定</b>Moonraker 埠號 (預設 80)、SSH 帳號與埠 (預設 pi / 22)。一般機台不用動。</div></li>
+                    <li><i class="pin s">4</i><div><b>新增設備</b>按下後立即建立。名稱重複或位址格式錯誤時,錯誤會直接顯示在表單裡。</div></li>
+                    <li><i class="pin s">5</i><div><b>狀態徽章</b>新增完成後,卡片會自動查詢一次連線狀態。</div></li>
+                  </ol>
+                  <div class="badges-demo">
+                    <span class="badge ok"><i class="dot"></i>在線 · 待機</span><span>可以同步</span>
+                    <span class="badge warn pulse"><i class="dot"></i>列印中</span><span>同步前會先警告</span>
+                    <span class="badge bad"><i class="dot"></i>離線</span><span>連不上,見常見問題</span>
+                  </div>
+                  <div class="callout info"><svg class="i sm"><use href="#i-info"/></svg><div><b>機台換 IP 或改名不用重建。</b>所有紀錄都以設備編號關聯,到「編輯」改位址或名稱即可,過去的紀錄與報告不會斷。</div></div>
+                  <button class="btn primary sm go" data-goto="devices">前往「設備」頁<svg class="i sm"><use href="#i-chev"/></svg></button>
+                </div>
+                <div class="gmock">
+                  <div class="mock">
+                    <div class="mock-bar"><i></i><i></i><i></i><span>設備 · 新增設備</span></div>
+                    <div class="mock-body">
+                      <div class="m-lbl">顯示名稱</div>
+                      <div class="m-in rel">客戶A-1號機<i class="pin pa">1</i></div>
+                      <div class="m-lbl">IP、主機名稱或網址</div>
+                      <div class="m-in rel">http://vc4-300-enc-01.local/<i class="pin pa">2</i></div>
+                      <div class="m-fold rel"><svg class="i sm"><use href="#i-chev"/></svg><b>進階連線設定</b><span>Moonraker / SSH</span><i class="pin pa">3</i></div>
+                      <div class="m-lbl">備註</div>
+                      <div class="m-in ph" style="height:46px;align-items:flex-start;padding-top:7px">選填,例如機台位置、聯絡人</div>
+                      <div class="m-foot"><span class="m-btn">取消</span><span class="m-btn p rel">新增設備<i class="pin pa">4</i></span></div>
+                    </div>
+                  </div>
+                  <div class="mock" style="margin-top:14px">
+                    <div class="mock-bar"><i></i><i></i><i></i><span>設備 · 卡片</span></div>
+                    <div class="mock-body">
+                      <div class="m-card rel">
+                        <div class="m-card-top"><span class="m-ico"><svg class="i sm"><use href="#i-printer"/></svg></span><div><b>客戶A-1號機</b><small>vc4-300-enc-01.local</small></div><span class="badge ok rel"><i class="dot"></i>在線 · 待機<i class="pin pa">5</i></span></div>
+                        <div class="m-stats"><div><b>144</b><small>列印紀錄</small></div><div><b>15</b><small>G-code 檔案</small></div><div><b>尚未同步</b><small>最近同步</small></div></div>
+                        <div class="m-foot l"><span class="m-btn p">同步</span><span class="m-btn">報告</span></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </article>
+
+              <!-- ───── 2 同步資料 ───── -->
+              <article class="card gstep" id="g2">
+                <div class="gtext">
+                  <h2><span class="num">2</span>同步資料</h2>
+                  <p class="lead">報告用的資料來自本機,所以要先「同步」把機台上的紀錄抓回來。到左側「<b>同步</b>」。<b>第一次同步,直接按「開始同步」就好</b>,預設會抓列印歷史、檔案清單與縮圖。</p>
+                  <ol class="legend">
+                    <li><i class="pin s">1</i><div><b>選設備</b>右上角下拉選機台,下方立刻列出機台上的 G-code 檔案 (只讀取清單,不會下載)。</div></li>
+                    <li><i class="pin s">2</i><div><b>(選用) 挑檔案</b>點列或勾選方框;按住 <span class="kbd">Shift</span> 再點可連續多選,<span class="kbd">Ctrl</span>+<span class="kbd">A</span> 全選。沒勾任何檔案就是處理全部。</div></li>
+                    <li><i class="pin s">3</i><div><b>同步內容</b>各項開關決定要抓什麼,見下表。</div></li>
+                    <li><i class="pin s">4</i><div><b>開始同步</b>執行時按鈕區會變成進度條與「取消同步」,隨時可停,已完成的部分會保留。</div></li>
+                  </ol>
+                  <table class="mini">
+                    <thead><tr><th>開關</th><th>用途</th><th>預設</th></tr></thead>
+                    <tbody>
+                      <tr><td><b>列印歷史紀錄</b></td><td>報告的主要資料來源 (每筆工作的狀態、時間、耗材)。增量同步:第二次只抓新的。</td><td><span class="badge ok">開</span></td></tr>
+                      <tr><td><b>G-code 清單與中繼資料</b></td><td>檔案的預估時間、耗材、層高等切片資訊,報告的欄位會用到。</td><td><span class="badge ok">開</span></td></tr>
+                      <tr><td>　└ <b>縮圖</b></td><td>報告「縮圖」欄的圖片來源。</td><td><span class="badge ok">開</span></td></tr>
+                      <tr><td>　└ <b>G-code 檔案本體</b></td><td>下載完整 G-code (數 MB ~ 數十 MB)。做報告不需要,要備份檔案才開。</td><td><span class="badge">關</span></td></tr>
+                    </tbody>
+                  </table>
+                  <div class="callout warn"><svg class="i sm"><use href="#i-alert"/></svg><div><b>機台正在列印時:</b>會先跳出警告視窗,「強制同步」按鈕要等 3 秒倒數結束才能按,建議等列印結束再同步 (Pi 4B 效能有限)。同步一律一次一個請求、有間隔與速度上限,可在「速度保護」調整。</div></div>
+                  <button class="btn primary sm go" data-goto="sync">前往「同步」頁<svg class="i sm"><use href="#i-chev"/></svg></button>
+                </div>
+                <div class="gmock">
+                  <div class="mock">
+                    <div class="mock-bar"><i></i><i></i><i></i><span>同步</span></div>
+                    <div class="mock-body">
+                      <div class="m-head"><b>同步</b><span class="grow"></span><span class="m-sel rel">客戶A-1號機 ▾<i class="pin pa">1</i></span><span class="badge ok"><i class="dot"></i>在線 · 待機</span></div>
+                      <div class="m-split">
+                        <div class="m-list rel">
+                          <div class="m-tools"><span class="m-search">搜尋檔名…</span><span class="seg"><button class="on">全部 <span class="n">15</span></button><button>新檔 <span class="n">3</span></button></span></div>
+                          <div class="m-row sel"><span class="m-cb on"></span><span class="m-th"></span><span class="m-nm">cube_0.2mm_PLA_1h20m.gcode</span><span class="badge accent">新檔</span></div>
+                          <div class="m-row sel"><span class="m-cb on"></span><span class="m-th t2"></span><span class="m-nm">gear_0.2mm_PETG_3h05m.gcode</span><span class="badge accent">新檔</span></div>
+                          <div class="m-row"><span class="m-cb"></span><span class="m-th t3"></span><span class="m-nm">bracket_0.28mm_ABS_55m.gcode</span><span class="badge ok">已同步</span></div>
+                          <div class="m-row"><span class="m-cb"></span><span class="m-th t4"></span><span class="m-nm">vase_0.2mm_PLA_6h14m.gcode</span><span class="badge ok">已同步</span></div>
+                          <i class="pin pa l">2</i>
+                        </div>
+                        <div class="m-insp">
+                          <div class="m-scope"><small>同步範圍</small><div><b>2</b> 個檔案 / 共 15 個</div></div>
+                          <div class="m-sws rel">
+                            <div class="m-swr"><span class="m-sw on"></span>列印歷史紀錄</div>
+                            <div class="m-swr"><span class="m-sw on"></span>清單與中繼資料</div>
+                            <div class="m-swr sub"><span class="m-sw on"></span>縮圖</div>
+                            <div class="m-swr sub"><span class="m-sw"></span>G-code 本體</div>
+                            <i class="pin pa">3</i>
+                          </div>
+                          <span class="m-btn p wide rel">開始同步<i class="pin pa">4</i></span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="mock" style="margin-top:14px">
+                    <div class="mock-bar"><i></i><i></i><i></i><span>同步中 / 完成</span></div>
+                    <div class="mock-body">
+                      <div class="m-prog"><div class="m-prog-t"><b>同步 客戶A-1號機</b><span>62%</span></div><div class="m-bar"><i style="width:62%"></i></div><small>檔案:取得縮圖 9 / 15</small><span class="m-btn danger">取消同步</span></div>
+                      <div class="m-done"><span class="m-ok"><svg class="i sm"><use href="#i-check-circle"/></svg></span><div><b>同步完成</b><small>歷史紀錄完成:新增 144 / 更新 0 / 未變 0<br>檔案完成:中繼資料 15 / 縮圖 15 / G-code 0 / 失敗 0</small></div></div>
+                    </div>
+                  </div>
+                </div>
+              </article>
+
+              <!-- ───── 3 設定資料範圍 ───── -->
+              <article class="card gstep" id="g3">
+                <div class="gtext">
+                  <h2><span class="num">3</span>設定報告的資料範圍</h2>
+                  <p class="lead">到左側「<b>報告</b>」。左邊是設定面板、右邊是即時預覽 — <b>每改一個設定,預覽就會自動更新</b>。先從第一個區塊「資料範圍」決定報告要包含哪些列印工作。</p>
+                  <ol class="legend">
+                    <li><i class="pin s">1</i><div><b>設備</b>點選晶片來選機台,可多選;<b>都不選 = 全部設備</b>。多台合併時,明細表會多一欄「設備」。</div></li>
+                    <li><i class="pin s">2</i><div><b>時間區間 · 快速選擇</b>本月、上月、近 30 天、今年、全部。選了之後下方日期會自動填好。</div></li>
+                    <li><i class="pin s">3</i><div><b>自訂日期</b>想要特定期間就直接改「起」「迄」,迄日<b>含當天</b>。手動改日期後,上面的快速選擇會取消亮起。</div></li>
+                    <li><i class="pin s">4</i><div><b>列印結果</b>依狀態篩選:完成、取消、錯誤、中斷、異常關機…<b>都不選 = 全部狀態</b>。想專看失敗原因,就只勾後面幾項。</div></li>
+                    <li><i class="pin s">5</i><div><b>檔案</b>輸入檔名關鍵字 (留空 = 全部),或按「逐檔指定」開啟清單逐一勾選 (支援 <span class="kbd">Shift</span> 連選)。</div></li>
+                  </ol>
+                  <div class="callout info"><svg class="i sm"><use href="#i-info"/></svg><div>預覽最上方的小字會告訴你<b>目前符合條件的工作筆數</b>。如果是 0 筆,多半是日期範圍太窄或還沒同步歷史紀錄。</div></div>
+                  <button class="btn primary sm go" data-goto="report">前往「報告」頁<svg class="i sm"><use href="#i-chev"/></svg></button>
+                </div>
+                <div class="gmock">
+                  <div class="mock">
+                    <div class="mock-bar"><i></i><i></i><i></i><span>報告 · 資料範圍</span></div>
+                    <div class="mock-body">
+                      <div class="m-sec"><b>資料範圍</b><span>1 台 · 本月</span></div>
+                      <div class="m-lbl">設備 <small>未選 = 全部設備</small></div>
+                      <div class="chips rel"><span class="chip on">✓ 客戶A-1號機</span><span class="chip">客戶B-2號機</span><i class="pin pa">1</i></div>
+                      <div class="m-lbl">時間區間</div>
+                      <div class="seg rel"><button class="on">本月</button><button>上月</button><button>近 30 天</button><button>今年</button><button>全部</button><i class="pin pa">2</i></div>
+                      <div class="m-two rel">
+                        <div><div class="m-lbl">起</div><div class="m-in">2026-12-01</div></div>
+                        <div><div class="m-lbl">迄 (含當天)</div><div class="m-in">2026-12-31</div></div>
+                        <i class="pin pa">3</i>
+                      </div>
+                      <div class="m-lbl">列印結果 <small>未選 = 全部</small></div>
+                      <div class="chips rel"><span class="chip on">完成</span><span class="chip">取消</span><span class="chip">錯誤</span><span class="chip">中斷</span><span class="chip">異常關機</span><i class="pin pa">4</i></div>
+                      <div class="m-lbl">檔案</div>
+                      <div class="m-file rel"><div class="m-in ph">檔名包含… (留空 = 全部)</div><span class="m-btn"><svg class="i sm"><use href="#i-list"/></svg>逐檔指定</span><i class="pin pa">5</i></div>
+                    </div>
+                  </div>
+                </div>
+              </article>
+
+              <!-- ───── 4 欄位與章節 ───── -->
+              <article class="card gstep" id="g4">
+                <div class="gtext">
+                  <h2><span class="num">4</span>選欄位與章節</h2>
+                  <p class="lead">資料範圍下面還有三個折疊區塊,決定報告「長什麼樣子」。點區塊標題可以展開或收合。</p>
+                  <ol class="legend">
+                    <li><i class="pin s">1</i><div><b>明細欄位 · 調整順序</b>按住左側的 <svg class="i sm" style="vertical-align:-3px"><use href="#i-grip"/></svg> 拖曳,或點 ↑ ↓,欄位在報告中就依這個順序由左到右排列。</div></li>
+                    <li><i class="pin s">2</i><div><b>勾選要顯示的欄位</b>可選縮圖、設備、檔名、狀態、開始/結束時間、列印時間、耗材用量/重量/種類、層高、噴嘴、溫度…共 21 種。預設已選常用的八項。</div></li>
+                    <li><i class="pin s">3</i><div><b>章節</b>「摘要」(總筆數、成功率、總時數、總耗材)、「狀態分布」(長條圖)、「列印明細」(表格)。取消勾選就不會出現在報告中。</div></li>
+                    <li><i class="pin s">4</i><div><b>標題與說明</b>報告標題與開頭的說明文字,可寫客戶名稱、期間、備註,會出現在 HTML / PDF / Excel 最上方。</div></li>
+                  </ol>
+                  <div class="callout info"><svg class="i sm"><use href="#i-info"/></svg><div><b>縮圖與材料總量:</b>勾選「縮圖」欄會把每筆工作的預覽圖放在該列;明細表下方會自動列出<b>各種材料的總消耗量 (長度與重量)</b>,方便對帳。縮圖需要同步時有開啟「縮圖」。</div></div>
+                </div>
+                <div class="gmock">
+                  <div class="mock">
+                    <div class="mock-bar"><i></i><i></i><i></i><span>報告 · 明細欄位 / 章節 / 標題</span></div>
+                    <div class="mock-body">
+                      <div class="m-sec"><b>明細欄位</b><span>8 個欄位</span></div>
+                      <div class="m-ol">
+                        <div class="m-oi"><i class="pin pa l">1</i><svg class="i sm grip"><use href="#i-grip"/></svg><span class="m-cb on rel"></span>縮圖<span class="ud">↑ ↓</span></div>
+                        <div class="m-oi"><svg class="i sm grip"><use href="#i-grip"/></svg><span class="m-cb on"></span>設備<span class="ud">↑ ↓</span></div>
+                        <div class="m-oi"><svg class="i sm grip"><use href="#i-grip"/></svg><span class="m-cb on"></span>檔名<span class="ud">↑ ↓</span></div>
+                        <div class="m-oi"><svg class="i sm grip"><use href="#i-grip"/></svg><span class="m-cb on"></span>狀態<span class="ud">↑ ↓</span></div>
+                        <div class="m-oi off rel"><svg class="i sm grip"><use href="#i-grip"/></svg><span class="m-cb"></span>開始時間<span class="ud">↑ ↓</span><i class="pin pa">2</i></div>
+                      </div>
+                      <div class="m-sec" style="margin-top:12px"><b>章節</b><span>3 個</span></div>
+                      <div class="chips rel"><span class="chip on">✓ 摘要</span><span class="chip on">✓ 狀態分布</span><span class="chip on">✓ 列印明細</span><i class="pin pa">3</i></div>
+                      <div class="m-sec" style="margin-top:12px"><b>標題與說明</b></div>
+                      <div class="m-in rel">12 月 客戶A 列印月報<i class="pin pa">4</i></div>
+                    </div>
+                  </div>
+                </div>
+              </article>
+
+              <!-- ───── 5 預覽與匯出 ───── -->
+              <article class="card gstep" id="g5">
+                <div class="gtext">
+                  <h2><span class="num">5</span>預覽與匯出</h2>
+                  <p class="lead">右側就是報告成品的預覽 (和匯出的內容一致)。確認沒問題,按右上角的匯出按鈕。</p>
+                  <ol class="legend">
+                    <li><i class="pin s">1</i><div><b>預覽資訊列</b>顯示目前有幾筆工作、資料來源設備。設定一變動,預覽會短暫顯示轉圈再更新。</div></li>
+                    <li><i class="pin s">2</i><div><b>匯出按鈕</b>按下會跳出「另存新檔」視窗,選資料夾與檔名後存檔;完成時右下角提示「已輸出 N 筆工作 → 路徑」。</div></li>
+                    <li><i class="pin s">3</i><div><b>預覽畫面</b>可上下捲動檢查;表格過寬時可左右捲動。</div></li>
+                  </ol>
+                  <table class="mini">
+                    <thead><tr><th>格式</th><th>適合</th><th>說明</th></tr></thead>
+                    <tbody>
+                      <tr><td><b>Excel</b> <span class="muted">.xlsx</span></td><td>再加工、對帳、做圖表</td><td>LibreOffice 與 Excel 都能開,含縮圖與狀態分布圖,可直接編輯、加註。</td></tr>
+                      <tr><td><b>HTML</b> <span class="muted">.html</span></td><td>寄送、瀏覽器檢視</td><td>單一檔案,圖片已內嵌,離線也能開;可用瀏覽器列印。</td></tr>
+                      <tr><td><b>PDF</b> <span class="muted">.pdf</span></td><td>正式交付、存檔</td><td>由 Edge / Chrome 產生,排版與預覽相同。找不到瀏覽器時無法輸出 PDF。</td></tr>
+                    </tbody>
+                  </table>
+                  <div class="callout info"><svg class="i sm"><use href="#i-info"/></svg><div>匯出時會用<b>目前的設定</b>重新產生報告,不必先存預覽。想改內容,回到上一步調整後再匯出一次即可。</div></div>
+                  <button class="btn primary sm go" data-goto="report">前往「報告」頁<svg class="i sm"><use href="#i-chev"/></svg></button>
+                </div>
+                <div class="gmock">
+                  <div class="mock">
+                    <div class="mock-bar"><i></i><i></i><i></i><span>報告 · 預覽</span></div>
+                    <div class="mock-body" style="padding:0">
+                      <div class="m-ptools rel"><span class="m-pi"><b>59 筆工作</b> · 資料來源:客戶A-1號機<i class="pin pa l">1</i></span><span class="m-btn">Excel</span><span class="m-btn">HTML</span><span class="m-btn p rel">匯出 PDF<i class="pin pa">2</i></span></div>
+                      <div class="m-doc rel">
+                        <div class="m-doc-t">12 月 客戶A 列印月報</div>
+                        <div class="m-doc-s">資料來源設備:客戶A-1號機 | 時間範圍:2026-12-01 ~ 2026-12-31</div>
+                        <div class="m-kpis"><div><b>59</b><small>列印工作數</small></div><div><b>73.6%</b><small>成功率</small></div><div><b>475h</b><small>總列印時間</small></div></div>
+                        <div class="m-bars"><div><span>完成</span><i style="width:78%;background:#2f9e44"></i><em>46</em></div><div><span>取消</span><i style="width:26%;background:#e8590c"></i><em>9</em></div><div><span>錯誤</span><i style="width:10%;background:#c92a2a"></i><em>4</em></div></div>
+                        <div class="m-tbl"><div class="th"><span>縮圖</span><span>檔名</span><span>狀態</span><span>耗材 (m)</span></div><div><span class="m-th s"></span><span>cube_0.2mm_PLA</span><span>完成</span><span>12.4</span></div><div><span class="m-th s t2"></span><span>gear_0.2mm_PETG</span><span>完成</span><span>31.0</span></div></div>
+                        <i class="pin pa" style="top:46%;right:-8px">3</i>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="mock" style="margin-top:14px">
+                    <div class="mock-bar"><i></i><i></i><i></i><span>匯出完成</span></div>
+                    <div class="mock-body"><div class="m-toast"><span class="m-ok"><svg class="i sm"><use href="#i-check-circle"/></svg></span>已輸出 59 筆工作 → D:\報告\12月客戶A列印月報.pdf</div></div>
+                  </div>
+                </div>
+              </article>
+
+              <!-- ───── 6 範本 ───── -->
+              <article class="card gstep" id="g6">
+                <div class="gtext">
+                  <h2><span class="num">6</span>範本:下次一鍵重做</h2>
+                  <p class="lead">每個月都要出類似的報告?把設定存成範本,下次載入後只要改日期。</p>
+                  <ol class="legend">
+                    <li><i class="pin s">1</i><div><b>儲存範本</b>報告頁右上角。會把資料範圍、欄位與順序、章節、標題說明全部存成一個 <code>.json</code> 檔,可放在共用資料夾或寄給同事。</div></li>
+                    <li><i class="pin s">2</i><div><b>載入範本</b>選擇之前存的檔案,所有設定立即還原,預覽同步更新。</div></li>
+                  </ol>
+                  <div class="steps-mini">
+                    <div><span>①</span>載入「月報範本」</div><div><span>②</span>時間區間按「上月」</div><div><span>③</span>確認預覽</div><div><span>④</span>匯出 PDF</div>
+                  </div>
+                  <div class="callout info"><svg class="i sm"><use href="#i-info"/></svg><div>範本只存「怎麼做報告」,不含資料本身。換一批機台或日期,同一份範本一樣適用。</div></div>
+                </div>
+                <div class="gmock">
+                  <div class="mock">
+                    <div class="mock-bar"><i></i><i></i><i></i><span>報告 · 頁首</span></div>
+                    <div class="mock-body">
+                      <div class="m-head"><div><b style="font-size:15px">報告</b><br><small style="color:var(--text-3)">設定資料範圍、欄位與章節…</small></div><span class="grow"></span><span class="m-btn rel"><svg class="i sm"><use href="#i-open"/></svg>載入範本<i class="pin pa">2</i></span><span class="m-btn rel"><svg class="i sm"><use href="#i-save"/></svg>儲存範本<i class="pin pa">1</i></span></div>
+                      <div class="m-fileicon"><svg class="i"><use href="#i-file"/></svg><div><b>月報範本.json</b><small>範圍 · 欄位順序 · 章節 · 標題</small></div></div>
+                    </div>
+                  </div>
+                </div>
+              </article>
+
+              <!-- ───── 情境範例 ───── -->
+              <section class="card gblock" id="gr">
+                <h2>情境範例:照著點就能完成</h2>
+                <div class="recipes">
+                  <div class="recipe"><div class="rt"><span class="badge accent">月報</span><b>某客戶本月列印月報</b></div>
+                    <ol><li>報告 → 設備選該客戶機台</li><li>時間區間按「本月」</li><li>列印結果留空 (全部)</li><li>標題改成「X 月 客戶A 列印月報」</li><li>匯出 PDF 交付,或匯出 Excel 對帳</li></ol></div>
+                  <div class="recipe"><div class="rt"><span class="badge bad">除錯</span><b>只看失敗的工作找原因</b></div>
+                    <ol><li>列印結果只勾「錯誤」「異常關機」「中斷」</li><li>時間區間選「近 30 天」</li><li>欄位保留檔名、開始時間、列印時間</li><li>匯出 Excel,逐筆比對時間點</li></ol></div>
+                  <div class="recipe"><div class="rt"><span class="badge ok">耗材</span><b>統計材料用量與成本</b></div>
+                    <ol><li>狀態只勾「完成」</li><li>欄位勾耗材用量 (m)、耗材重量 (g)、耗材種類</li><li>看明細表下方的「各材料總消耗量」</li><li>匯出 Excel 乘上單價</li></ol></div>
+                  <div class="recipe"><div class="rt"><span class="badge info">單檔</span><b>某幾個檔案的列印歷史</b></div>
+                    <ol><li>資料範圍 → 檔案 → 按「逐檔指定」</li><li>勾選要的檔案 (Shift 連選)後按「套用」</li><li>時間區間選「全部」</li><li>匯出 HTML 寄給對方</li></ol></div>
+                </div>
+              </section>
+
+              <!-- ───── 常見問題 ───── -->
+              <section class="card gblock" id="gf">
+                <h2>常見問題</h2>
+                <details class="faq"><summary>報告是空的 / 筆數是 0?</summary><div>1) 先到「同步」確認有開「列印歷史紀錄」並同步成功;2) 檢查報告的時間區間、列印結果、檔名關鍵字是否太嚴格 — 可先按「全部」並清空篩選;3) 在「設備」頁看該機台的「列印紀錄」數字,如果是 0 代表還沒同步或機台沒有紀錄。</div></details>
+                <details class="faq"><summary>設備顯示「離線」?</summary><div>確認機台已開機且電腦與機台在同一網路。<code>.local</code> 名稱在部分網路無法解析,可改用 IP (編輯設備把位址換成 <code>192.168.x.x</code>)。位址不用加 <code>http://</code>,貼完整網址也可以。按設備頁右上角的重新整理圖示可再檢查一次。</div></details>
+                <details class="faq"><summary>同步會影響正在進行的列印嗎?</summary><div>app 只做讀取,一次一個請求並有間隔與速度上限,對機台負擔很小。即使如此,列印中仍會先警告;Pi 4B 效能有限,建議等列印結束再同步。隨時可按「取消同步」。</div></details>
+                <details class="faq"><summary>報告的縮圖是空白?</summary><div>同步時要開啟「G-code 清單與中繼資料」與「縮圖」。部分檔案 (例如非 Orca / Prusa 系列切片) 本身沒有內嵌縮圖,則該列會是空白。重新同步後即可更新。</div></details>
+                <details class="faq"><summary>PDF 匯出失敗?</summary><div>PDF 需要 Edge 或 Chrome。若找不到,啟動時會提示。可改匯出 HTML,用瀏覽器開啟後「列印 → 另存為 PDF」。</div></details>
+                <details class="faq"><summary>資料存在哪?怎麼備份?</summary><div>左側欄最下方顯示資料夾路徑,預設在 exe 旁邊的 <code>data</code> 資料夾 (資料庫 <code>extractor.db</code> 與縮圖 <code>blobs</code>)。整個資料夾複製走即可備份或搬到另一台電腦。</div></details>
+                <details class="faq"><summary>機台換了 IP 或要改名稱?</summary><div>設備頁卡片的「編輯」(鉛筆圖示) 直接修改即可,不會影響歷史資料,報告上的設備名稱也會跟著更新。</div></details>
+                <details class="faq"><summary>可以只同步某幾個檔案嗎?</summary><div>可以。在同步頁勾選檔案 (或用搜尋/狀態篩選縮小範圍) 後,右側「同步範圍」會明確顯示將處理的檔案數,再按開始。沒勾選也沒篩選 = 全部。</div></details>
+              </section>
+
+              <!-- ───── 快速鍵 ───── -->
+              <section class="card gblock" id="gk">
+                <h2>操作小技巧</h2>
+                <div class="tips">
+                  <div><span class="kbd">Shift</span> + 點擊<small>清單中連續多選 / 取消</small></div>
+                  <div><span class="kbd">Ctrl</span> + <span class="kbd">A</span><small>全選目前顯示的檔案</small></div>
+                  <div><span class="kbd">Esc</span><small>關閉視窗、抽屜與浮動選單</small></div>
+                  <div>點欄位標題<small>同步清單依該欄位排序 (再點一次反向)</small></div>
+                  <div>「欄位」按鈕<small>同步清單可自選要顯示哪些欄位</small></div>
+                  <div>「載入詳細資料」<small>逐一讀取切片資訊,讓所有欄位都能排序</small></div>
+                </div>
+              </section>
+
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- ═════════ 設備 ═════════ -->
-    <section class="page active" id="page-devices">
+    <section class="page" id="page-devices">
       <div class="page-head">
         <div class="titles">
           <h1>設備</h1>
