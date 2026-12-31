@@ -904,7 +904,7 @@ dependencies = [
 
 [[package]]
 name = "extractor-cli"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "anyhow",
  "chrono",
@@ -918,7 +918,7 @@ dependencies = [
 
 [[package]]
 name = "extractor-core"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "directories",
  "reqwest",
@@ -935,7 +935,7 @@ dependencies = [
 
 [[package]]
 name = "extractor-gui"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "extractor-core",
  "serde",
