@@ -12,9 +12,9 @@
 
 ## 1. 下載與開啟 (約 2 分鐘)
 
-1. 到 [Releases 下載頁](../../releases/latest),下載 `klipper-extract-…-windows-x64.zip`。
+1. 到 [Releases 下載頁](../../releases/latest),下載 `TOSEY-Print-Report-Generator-…-windows-x64.zip`。
 2. 在檔案上按右鍵 →「全部解壓縮」,解壓到一個**你有權限寫入的資料夾** (例如桌面或 `D:\報告工具`,不要放在 `C:\Program Files`)。
-3. 雙擊 **`klipper-extract-gui.exe`** 開啟程式。
+3. 雙擊 **`TOSEY-Print-Report-Generator.exe`** 開啟程式。
 
 第一次開啟時,Windows 可能跳出藍色的「Windows 已保護您的電腦」視窗,這是因為程式沒有付費簽章,不代表有問題:
 點「**其他資訊**」→「**仍要執行**」即可。

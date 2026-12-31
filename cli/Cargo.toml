@@ -6,7 +6,7 @@ rust-version.workspace = true
 license.workspace = true
 
 [[bin]]
-name = "klipper-extract"
+name = "tosey-report"
 path = "src/main.rs"
 
 [dependencies]
