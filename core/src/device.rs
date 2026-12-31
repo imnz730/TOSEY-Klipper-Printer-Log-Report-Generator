@@ -44,7 +44,7 @@ impl NewDevice {
     }
 
     /// 修剪空白、正規化主機欄位並驗證，回傳可直接寫入資料庫的版本。
-    /// 主機欄位可直接貼網址（如 `http://vc4-300-enc-01.local/`）；網址裡的埠號會取代 `moonraker_port`。
+    /// 主機欄位可直接貼網址（如 `http://printer-01.local/`）；網址裡的埠號會取代 `moonraker_port`。
     pub fn validated(mut self) -> Result<Self> {
         self.name = self.name.trim().to_string();
         let (host, port) = normalize_host(&self.host)?;
@@ -177,7 +177,7 @@ mod tests {
 
     #[test]
     fn accepts_pasted_urls() {
-        assert_eq!(norm("http://vc4-300-enc-01.local/"), ("vc4-300-enc-01.local".into(), None));
+        assert_eq!(norm("http://printer-01.local/"), ("printer-01.local".into(), None));
         assert_eq!(norm("  HTTP://Md01.Local:7125/mainsail/#/dashboard "), ("md01.local".into(), Some(7125)));
         assert_eq!(norm("http://192.168.1.5"), ("192.168.1.5".into(), None));
         assert_eq!(norm("192.168.1.5:7125"), ("192.168.1.5".into(), Some(7125)));
@@ -189,8 +189,8 @@ mod tests {
 
     #[test]
     fn url_port_overrides_and_host_is_stored_clean() {
-        let d = NewDevice::new("A", "http://vc4-300-enc-01.local/").validated().unwrap();
-        assert_eq!((d.host.as_str(), d.moonraker_port), ("vc4-300-enc-01.local", 80));
+        let d = NewDevice::new("A", "http://printer-01.local/").validated().unwrap();
+        assert_eq!((d.host.as_str(), d.moonraker_port), ("printer-01.local", 80));
         let d = NewDevice::new("A", "http://x.local:7125/").validated().unwrap();
         assert_eq!(d.moonraker_port, 7125);
     }

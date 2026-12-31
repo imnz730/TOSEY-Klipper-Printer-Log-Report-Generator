@@ -114,7 +114,7 @@
                   <ul class="checks">
                     <li><b>電腦與機台在同一個網路</b>能在瀏覽器打開機台的 Mainsail 畫面就代表通了。</li>
                     <li><b>機台已開機</b>Klipper 與 Moonraker 正常運作（設備頁的狀態徽章會告訴你）。</li>
-                    <li><b>知道機台的位址</b>IP（例如 <code>192.168.1.50</code>）或名稱（例如 <code>vc4-300-enc-01.local</code>），直接貼瀏覽器網址也行。</li>
+                    <li><b>知道機台的位址</b>IP（例如 <code>192.168.1.50</code>）或名稱（例如 <code>printer-01.local</code>），直接貼瀏覽器網址也行。</li>
                     <li><b>要輸出 PDF 需要 Edge 或 Chrome</b>Windows 10/11 通常已內建；只要 Excel 或 HTML 則不需要。</li>
                   </ul>
                   <div class="callout info"><svg class="i sm"><use href="#i-info"/></svg><div><b>對機台一律唯讀。</b>app 只「讀取」列印紀錄、檔案清單與縮圖，不會啟動、暫停或修改任何列印工作，也不會改動機台設定。</div></div>
@@ -141,7 +141,7 @@
                   <p class="lead">先告訴 app 要連哪台機台。到左側「<b>設備</b>」→ 右上角「<b>新增設備</b>」，右邊會滑出表單。</p>
                   <ol class="legend">
                     <li><i class="pin s">1</i><div><b>顯示名稱</b>報告上會用這個名字標示資料來源，建議用客戶 + 機台編號，例如「客戶A-1號機」。之後隨時可以改名，歷史資料不受影響。</div></li>
-                    <li><i class="pin s">2</i><div><b>IP、主機名稱或網址</b>填 <code>192.168.1.50</code>、<code>vc4-300-enc-01.local</code>，或直接貼瀏覽器網址 <code>http://vc4-300-enc-01.local/</code>；網址後面的路徑與埠號會自動處理。</div></li>
+                    <li><i class="pin s">2</i><div><b>IP、主機名稱或網址</b>填 <code>192.168.1.50</code>、<code>printer-01.local</code>，或直接貼瀏覽器網址 <code>http://printer-01.local/</code>；網址後面的路徑與埠號會自動處理。</div></li>
                     <li><i class="pin s">3</i><div><b>進階連線設定</b>Moonraker 埠號（預設 80）、SSH 帳號與埠（預設 pi / 22）。一般機台不用動。</div></li>
                     <li><i class="pin s">4</i><div><b>新增設備</b>按下後立即建立。名稱重複或位址格式錯誤時，錯誤會直接顯示在表單裡。</div></li>
                     <li><i class="pin s">5</i><div><b>狀態徽章</b>新增完成後，卡片會自動查詢一次連線狀態。</div></li>
@@ -161,7 +161,7 @@
                       <div class="m-lbl">顯示名稱</div>
                       <div class="m-in rel">客戶A-1號機<i class="pin pa">1</i></div>
                       <div class="m-lbl">IP、主機名稱或網址</div>
-                      <div class="m-in rel">http://vc4-300-enc-01.local/<i class="pin pa">2</i></div>
+                      <div class="m-in rel">http://printer-01.local/<i class="pin pa">2</i></div>
                       <div class="m-fold rel"><svg class="i sm"><use href="#i-chev"/></svg><b>進階連線設定</b><span>Moonraker / SSH</span><i class="pin pa">3</i></div>
                       <div class="m-lbl">備註</div>
                       <div class="m-in ph" style="height:46px;align-items:flex-start;padding-top:7px">選填，例如機台位置、聯絡人</div>
@@ -172,7 +172,7 @@
                     <div class="mock-bar"><i></i><i></i><i></i><span>設備 · 卡片</span></div>
                     <div class="mock-body">
                       <div class="m-card rel">
-                        <div class="m-card-top"><span class="m-ico"><svg class="i sm"><use href="#i-printer"/></svg></span><div><b>客戶A-1號機</b><small>vc4-300-enc-01.local</small></div><span class="badge ok rel"><i class="dot"></i>在線 · 待機<i class="pin pa">5</i></span></div>
+                        <div class="m-card-top"><span class="m-ico"><svg class="i sm"><use href="#i-printer"/></svg></span><div><b>客戶A-1號機</b><small>printer-01.local</small></div><span class="badge ok rel"><i class="dot"></i>在線 · 待機<i class="pin pa">5</i></span></div>
                         <div class="m-stats"><div><b>144</b><small>列印紀錄</small></div><div><b>15</b><small>G-code 檔案</small></div><div><b>尚未同步</b><small>最近同步</small></div></div>
                         <div class="m-foot l"><span class="m-btn p">同步</span><span class="m-btn">報告</span></div>
                       </div>

@@ -241,7 +241,7 @@ async function loadDevices() {
 function deviceForm(d = null) {
   const f = {
     name: h('input', { class: 'input', value: d?.name ?? '', placeholder: '例如：客戶A-1號機', autocomplete: 'off' }),
-    host: h('input', { class: 'input', value: d?.host ?? '', placeholder: '192.168.1.50 或 http://vc4-300-enc-01.local/', autocomplete: 'off', spellcheck: false }),
+    host: h('input', { class: 'input', value: d?.host ?? '', placeholder: '192.168.1.50 或 http://printer-01.local/', autocomplete: 'off', spellcheck: false }),
     mport: h('input', { class: 'input', type: 'number', value: d?.moonraker_port ?? 80, min: 1, max: 65535 }),
     sport: h('input', { class: 'input', type: 'number', value: d?.ssh_port ?? 22, min: 1, max: 65535 }),
     suser: h('input', { class: 'input', value: d?.ssh_user ?? 'pi', spellcheck: false }),
