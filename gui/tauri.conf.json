@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Klipper Print Log Extractor",
+  "productName": "TOSEY Print Report Generator",
   "version": "0.1.1",
   "identifier": "com.tosey.klipper-print-log-extractor",
   "build": {
@@ -11,7 +11,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "TOSEY Klipper 列印紀錄擷取與報告",
+        "title": "TOSEY Print Report Generator",
         "width": 1360,
         "height": 860,
         "minWidth": 1000,

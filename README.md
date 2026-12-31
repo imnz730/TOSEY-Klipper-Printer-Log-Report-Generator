@@ -1,4 +1,4 @@
-# TOSEY Klipper Print Log Extractor
+# TOSEY Print Report Generator
 
 從 V-Core RatOS (Klipper / Moonraker) 設備擷取列印紀錄、G-code、縮圖與設定,於本機彙整、備份、分析並產生報告。
 

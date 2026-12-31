@@ -153,7 +153,7 @@ pub fn render_html(d: &ReportData) -> String {
     }
     let _ = write!(
         h,
-        "</main>\n<footer><span>TOSEY Klipper 列印紀錄擷取與報告</span><span>{}</span></footer>\n</div>\n</body></html>\n",
+        "</main>\n<footer><span>TOSEY Print Report Generator</span><span>{}</span></footer>\n</div>\n</body></html>\n",
         fmt_datetime(d.generated_at, off)
     );
     h

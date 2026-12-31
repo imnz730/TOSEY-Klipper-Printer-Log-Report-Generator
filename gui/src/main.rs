@@ -1,6 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-//! TOSEY Klipper 列印紀錄擷取與報告 — 桌面介面 (Tauri)。
+//! TOSEY Print Report Generator — 桌面介面 (Tauri)。
 //! 這裡只是薄薄一層:所有邏輯都在 `extractor-core`,與 CLI 共用。
 
 mod sync_task;

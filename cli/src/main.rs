@@ -10,7 +10,7 @@ use extractor_core::{
 };
 
 #[derive(Parser)]
-#[command(name = "klipper-extract", version, about = "Klipper / RatOS 列印紀錄擷取與分析")]
+#[command(name = "klipper-extract", version, about = "TOSEY Print Report Generator — Klipper / RatOS 列印紀錄擷取、分析與報告")]
 struct Cli {
     /// 資料目錄 (預設為系統應用程式資料夾)
     #[arg(long, global = true, env = "KLIPPER_EXTRACT_DATA_DIR")]
