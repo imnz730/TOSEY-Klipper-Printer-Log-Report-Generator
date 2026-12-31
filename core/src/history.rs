@@ -3,7 +3,7 @@ use serde_json::Value;
 use crate::error::{Error, Result};
 
 /// Moonraker `/server/history/list` 的單筆列印工作。
-/// 常用欄位另外拆出方便查詢;完整原始 JSON 存在 `raw`,日後可重新解析。
+/// 常用欄位另外拆出方便查詢；完整原始 JSON 存在 `raw`，日後可重新解析。
 #[derive(Debug, Clone, PartialEq)]
 pub struct HistoryJob {
     pub job_id: String,
@@ -72,7 +72,7 @@ impl HistoryPage {
             .cloned()
             .map(HistoryJob::from_value)
             .collect::<Result<Vec<_>>>()?;
-        // 注意:回應裡的 `count` 只是「這一頁」的筆數 (真機實測),不是總數。
+        // 注意：回應裡的 `count` 只是「這一頁」的筆數（真機實測），不是總數。
         Ok(Self { jobs })
     }
 }

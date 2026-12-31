@@ -4,7 +4,7 @@ use sha2::{Digest, Sha256};
 
 use crate::error::Result;
 
-/// 內容定址檔案庫:檔名為內容的 SHA-256,相同內容只存一份。
+/// 內容定址檔案庫：檔名為內容的 SHA-256，相同內容只存一份。
 #[derive(Debug, Clone)]
 pub struct BlobStore {
     root: PathBuf,
@@ -19,7 +19,7 @@ impl BlobStore {
         &self.root
     }
 
-    /// 寫入內容,回傳相對路徑 (如 `ab/abcd….png`,一律用 `/`)。
+    /// 寫入內容，回傳相對路徑（如 `ab/abcd….png`，一律用 `/`）。
     pub fn put(&self, bytes: &[u8], ext: &str) -> Result<String> {
         let hash = format!("{:x}", Sha256::digest(bytes));
         let ext = ext.trim_start_matches('.');
@@ -27,7 +27,7 @@ impl BlobStore {
         let full = self.root.join(&rel);
         if !full.exists() {
             std::fs::create_dir_all(full.parent().expect("has parent"))?;
-            // 先寫暫存檔再改名,避免中斷時留下半個檔案
+            // 先寫暫存檔再改名，避免中斷時留下半個檔案
             let tmp = full.with_extension(format!("{ext}.tmp"));
             std::fs::write(&tmp, bytes)?;
             std::fs::rename(&tmp, &full)?;
@@ -35,7 +35,7 @@ impl BlobStore {
         Ok(rel)
     }
 
-    /// 配一個暫存檔路徑 (在檔案庫內,之後可用 rename 原子搬入),供串流下載大檔使用。
+    /// 配一個暫存檔路徑（在檔案庫內，之後可用 rename 原子搬入），供串流下載大檔使用。
     pub fn temp_path(&self) -> Result<PathBuf> {
         static COUNTER: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
         let dir = self.root.join("tmp");
@@ -44,7 +44,7 @@ impl BlobStore {
         Ok(dir.join(format!("{}-{n}.part", std::process::id())))
     }
 
-    /// 把已寫好的暫存檔依其 SHA-256 搬進檔案庫;內容已存在就丟棄暫存檔。回傳相對路徑。
+    /// 把已寫好的暫存檔依其 SHA-256 搬進檔案庫；內容已存在就丟棄暫存檔。回傳相對路徑。
     pub fn commit_file(&self, tmp: &Path, sha256: &str, ext: &str) -> Result<String> {
         let ext: String = ext
             .trim_start_matches('.')
@@ -98,7 +98,7 @@ mod tests {
         assert!(rel.ends_with(".gcode") && !t1.exists());
         assert_eq!(std::fs::read(b.path_of(&rel)).unwrap(), b"data");
 
-        // 相同內容再提交:暫存檔被丟棄,路徑相同
+        // 相同內容再提交：暫存檔被丟棄，路徑相同
         let t2 = b.temp_path().unwrap();
         assert_ne!(t1, t2);
         std::fs::write(&t2, b"data").unwrap();

@@ -6,7 +6,7 @@ const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const NS = 'http://www.w3.org/2000/svg';
 const PROPS = new Set(['checked', 'disabled', 'selected', 'hidden', 'open', 'value', 'indeterminate', 'draggable', 'tabIndex', 'readOnly', 'type']);
 
-/** 建立元素:h('div', {class:'x', onclick:fn}, child…);子節點可為字串 / Node / 陣列,null 與 false 會被略過。 */
+/** 建立元素：h('div', {class:'x', onclick:fn}, child…)；子節點可為字串 / Node / 陣列，null 與 false 會被略過。 */
 function h(tag, attrs = {}, ...kids) {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs ?? {})) {
@@ -19,7 +19,7 @@ function h(tag, attrs = {}, ...kids) {
   for (const k of kids.flat(Infinity)) if (k != null && k !== false) el.append(k instanceof Node ? k : document.createTextNode(k));
   return el;
 }
-/** 圖示 (index.html 裡的 SVG sprite) */
+/** 圖示（index.html 裡的 SVG sprite） */
 function ic(name, cls = '') {
   const s = document.createElementNS(NS, 'svg');
   s.setAttribute('class', `i ${cls}`.trim());
@@ -35,7 +35,7 @@ const store = {
   set(k, v) { try { localStorage.setItem('ke.' + k, JSON.stringify(v)); } catch { /* 無痕或停用時略過 */ } },
 };
 
-/** 呼叫後端;失敗時顯示錯誤並回傳 undefined。 */
+/** 呼叫後端；失敗時顯示錯誤並回傳 undefined。 */
 async function call(cmd, args, { quiet = false } = {}) {
   try { return await invoke(cmd, args); }
   catch (e) { if (!quiet) toast(String(e), 'err'); return undefined; }
@@ -69,7 +69,7 @@ const STATUS_ZH = { completed: '完成', cancelled: '取消', error: '錯誤', i
 const PRINT_ZH = { standby: '待機', printing: '列印中', paused: '暫停中', complete: '已完成', cancelled: '已取消', error: '錯誤' };
 
 // ───────────────────────── 對話框 / 抽屜 ─────────────────────────
-const layers = [];   // 開啟中的對話框/抽屜 (最上層優先吃 Esc)
+const layers = [];   // 開啟中的對話框/抽屜（最上層優先吃 Esc）
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && layers.length) { e.stopPropagation(); layers[layers.length - 1].dismiss(); }
 }, true);
@@ -87,7 +87,7 @@ function openLayer({ node, scrim = true, dismissible = true, onClose }) {
   return layer;
 }
 
-/** 通用對話框。回傳 {result: Promise, close, el, buttons};result 為被按下按鈕的 value,關閉 (Esc / 點背景) 為 undefined。 */
+/** 通用對話框。回傳 {result: Promise, close, el, buttons};result 為被按下按鈕的 value，關閉（Esc / 點背景）為 undefined。 */
 function openDialog({ title, tone, icon = 'info', body, actions = [], wide = false, dismissible = true }) {
   let resolve; const result = new Promise(r => (resolve = r));
   const buttons = actions.map(a => h('button', { class: `btn ${a.kind || ''}`, disabled: !!a.disabled, onclick: () => layer.close(a.value) }, a.label));
@@ -154,11 +154,11 @@ function renderHomeProgress() {
   const items = [
     { done: nDev > 0, t: '新增設備', d: nDev ? `已新增 ${nDev} 台設備` : '先新增一台要擷取資料的機台', go: 'devices', btn: nDev ? '管理設備' : '新增設備' },
     { done: jobs > 0, t: '同步資料', d: jobs ? `本機已有 ${jobs.toLocaleString()} 筆列印紀錄` : '把機台上的列印紀錄抓回本機', go: 'sync', btn: jobs ? '再次同步' : '前往同步', off: !nDev },
-    { done: false, t: '產出報告', d: jobs ? '資料已就緒,可以設定並匯出報告' : '同步完成後即可產出', go: 'report', btn: '前往報告', off: !jobs },
+    { done: false, t: '產出報告', d: jobs ? '資料已就緒，可以設定並匯出報告' : '同步完成後即可產出', go: 'report', btn: '前往報告', off: !jobs },
   ];
   const next = items.findIndex(i => !i.done);
   box.replaceChildren(
-    h('h3', {}, ic(next < 0 ? 'check-circle' : 'play', 'sm'), next < 0 ? '都準備好了' : `你的進度 · 下一步:${items[next].t}`),
+    h('h3', {}, ic(next < 0 ? 'check-circle' : 'play', 'sm'), next < 0 ? '都準備好了' : `你的進度 · 下一步：${items[next].t}`),
     h('div', { class: 'prog-items' }, items.map((it, i) => h('div', { class: `prog-item${it.done ? ' done' : ''}${i === next ? ' next' : ''}` },
       h('span', { class: 'pi-ic' }, it.done ? ic('check', 'sm') : String(i + 1)),
       h('div', {}, h('b', {}, it.t), h('small', {}, it.d),
@@ -193,7 +193,7 @@ async function checkStatus(id) {
 let statusRun = 0;
 async function checkAllStatuses() {
   const run = ++statusRun;
-  for (const d of S.devices) { if (run !== statusRun) return; await checkStatus(d.id); }   // 一台一台查,不同時打擾多台設備
+  for (const d of S.devices) { if (run !== statusRun) return; await checkStatus(d.id); }   // 一台一台查，不同時打擾多台設備
 }
 
 const addr = d => `${d.host}${d.moonraker_port !== 80 ? ':' + d.moonraker_port : ''}`;
@@ -223,7 +223,7 @@ function renderDevices() {
   if (!S.devices.length) {
     grid.replaceChildren(h('div', { class: 'card empty', style: { gridColumn: '1 / -1' } },
       h('div', { class: 'art' }, ic('printer')), h('h3', {}, '還沒有任何設備'),
-      h('p', {}, '新增客戶的 V-Core 機台後,就能同步它的列印紀錄、G-code 與縮圖。只需要 IP 或網址,可以直接貼上瀏覽器網址列的內容。'),
+      h('p', {}, '新增客戶的 V-Core 機台後，就能同步它的列印紀錄、G-code 與縮圖。只需要 IP 或網址，可以直接貼上瀏覽器網址列的內容。'),
       h('button', { class: 'btn primary', onclick: () => deviceForm() }, ic('plus'), '新增第一台設備')));
   } else grid.replaceChildren(...S.devices.map(deviceCard));
   $('#dev-sync-all').disabled = !S.devices.length || S.syncing;
@@ -240,12 +240,12 @@ async function loadDevices() {
 
 function deviceForm(d = null) {
   const f = {
-    name: h('input', { class: 'input', value: d?.name ?? '', placeholder: '例如:客戶A-1號機', autocomplete: 'off' }),
+    name: h('input', { class: 'input', value: d?.name ?? '', placeholder: '例如：客戶A-1號機', autocomplete: 'off' }),
     host: h('input', { class: 'input', value: d?.host ?? '', placeholder: '192.168.1.50 或 http://vc4-300-enc-01.local/', autocomplete: 'off', spellcheck: false }),
     mport: h('input', { class: 'input', type: 'number', value: d?.moonraker_port ?? 80, min: 1, max: 65535 }),
     sport: h('input', { class: 'input', type: 'number', value: d?.ssh_port ?? 22, min: 1, max: 65535 }),
     suser: h('input', { class: 'input', value: d?.ssh_user ?? 'pi', spellcheck: false }),
-    note: h('textarea', { class: 'input', placeholder: '選填,例如機台位置、聯絡人' }, d?.note ?? ''),
+    note: h('textarea', { class: 'input', placeholder: '選填，例如機台位置、聯絡人' }, d?.note ?? ''),
   };
   const err = h('div', { class: 'callout bad', hidden: true }, ic('alert', 'sm'), h('span', {}));
   const showErr = m => { err.hidden = !m; $('span', err).textContent = m ?? ''; };
@@ -255,12 +255,12 @@ function deviceForm(d = null) {
     title: d ? `編輯設備` : '新增設備',
     body: h('div', { class: 'stack' },
       field('顯示名稱', f.name, '報告會用這個名字標示資料來源'),
-      field('IP、主機名稱或網址', f.host, '可直接貼上瀏覽器網址,例如 http://md01.local/mainsail/;網址中的埠號會自動套用'),
+      field('IP、主機名稱或網址', f.host, '可直接貼上瀏覽器網址，例如 http://md01.local/mainsail/；網址中的埠號會自動套用'),
       h('details', { class: 'acc', style: { boxShadow: 'none' } },
         h('summary', {}, ic('chev', 'chev'), '進階連線設定', h('span', { class: 'sum' }, 'Moonraker / SSH')),
         h('div', { class: 'acc-body' }, h('div', { class: 'grid3' }, field('Moonraker 埠', f.mport), field('SSH 埠', f.sport), field('SSH 使用者', f.suser)))),
       field('備註', f.note), err,
-      d ? h('p', { class: 'small muted' }, '改名或更換 IP 不會影響歷史資料;已有列印紀錄的設備不能刪除。') : null),
+      d ? h('p', { class: 'small muted' }, '改名或更換 IP 不會影響歷史資料；已有列印紀錄的設備不能刪除。') : null),
     footer: [h('button', { class: 'btn', onclick: () => drawer.close() }, '取消'), save],
   });
   const submit = async () => {
@@ -289,8 +289,8 @@ function deviceForm(d = null) {
 
 async function removeDevice(d) {
   const ok = await confirmDialog({
-    title: `刪除「${d.name}」?`, tone: 'bad', danger: true, ok: '刪除',
-    body: h('div', {}, h('p', {}, '只會從清單移除這台設備,不會動到設備本身。'), h('p', { class: 'muted small' }, '已有列印紀錄或檔案資料的設備無法刪除,以免遺失歷史。')),
+    title: `刪除「${d.name}」？`, tone: 'bad', danger: true, ok: '刪除',
+    body: h('div', {}, h('p', {}, '只會從清單移除這台設備，不會動到設備本身。'), h('p', { class: 'muted small' }, '已有列印紀錄或檔案資料的設備無法刪除，以免遺失歷史。')),
   });
   if (!ok) return;
   if ((await call('remove_device', { id: d.id })) !== undefined) { toast('已刪除設備', 'ok'); loadDevices(); }
@@ -300,8 +300,8 @@ $('#dev-add').addEventListener('click', () => deviceForm());
 $('#dev-recheck').addEventListener('click', checkAllStatuses);
 $('#dev-sync-all').addEventListener('click', async () => {
   const ok = await confirmDialog({
-    title: `同步全部 ${S.devices.length} 台設備?`, tone: 'info', icon: 'sync', ok: '開始同步',
-    body: h('div', {}, h('p', {}, '依序同步每台設備的列印歷史、G-code 清單與中繼資料、縮圖。'), h('p', { class: 'muted small' }, '不會下載 G-code 檔案本體;全程唯讀,一次一台、一個請求一個請求。')),
+    title: `同步全部 ${S.devices.length} 台設備？`, tone: 'info', icon: 'sync', ok: '開始同步',
+    body: h('div', {}, h('p', {}, '依序同步每台設備的列印歷史、G-code 清單與中繼資料、縮圖。'), h('p', { class: 'muted small' }, '不會下載 G-code 檔案本體；全程唯讀，一次一台、一個請求一個請求。')),
   });
   if (!ok) return;
   await launchSync({ device_ids: S.devices.map(d => d.id), history: true, files: true, thumbnails: true, gcode: false, file_paths: [], contains: null,
@@ -361,7 +361,7 @@ async function selectSyncDevice(id, reselect = true) {
 }
 $('#s-device').addEventListener('change', e => { if (e.target.value) selectSyncDevice(+e.target.value, false); });
 
-/** 設備上的 G-code 清單:向設備取一次 (唯讀,不下載檔案) 並與本機同步狀態比對。 */
+/** 設備上的 G-code 清單：向設備取一次（唯讀，不下載檔案）並與本機同步狀態比對。 */
 async function refreshList() {
   const seq = ++sy.seq;
   sy.pick.clear(); allQ = []; loadAll = null; updateLoadAllUi();
@@ -371,7 +371,7 @@ async function refreshList() {
   const files = await call('fetch_device_files', { id: sy.deviceId }, { quiet: true });
   if (seq !== sy.seq) return;
   sy.loading = false;
-  if (!files) { sy.files = []; sy.error = '無法取得清單,請確認設備已開機且網路連得到'; }
+  if (!files) { sy.files = []; sy.error = '無法取得清單，請確認設備已開機且網路連得到'; }
   else {
     sy.files = files; sy.filesDevice = sy.deviceId; sy.error = null;
     for (const [k, v] of detailsCache) if (!v.thumb && !v.meta) detailsCache.delete(k);   // 失敗的在重新整理時重試
@@ -385,7 +385,7 @@ $('#s-refresh').addEventListener('click', refreshList);
 const STATE_TAG = { new: ['新檔', 'accent'], changed: ['已變動', 'warn'], synced: ['已同步', 'ok'] };
 const meta = k => f => f.meta?.[k];
 const baseName = p => p.slice(p.lastIndexOf('/') + 1);
-/** get:排序/顯示用的值 (null = 未知,排序時一律排最後);fmt:顯示文字;node:自訂節點 */
+/** get：排序/顯示用的值（null = 未知，排序時一律排最後）；fmt：顯示文字；node：自訂節點 */
 const PCOLS = [
   { k: 'path', t: '檔名', get: f => f.path, cls: 'name', node: f => { const i = f.path.lastIndexOf('/'); return [h('span', { class: 'fname' }, f.path.slice(i + 1)), i >= 0 ? h('span', { class: 'fdir' }, f.path.slice(0, i)) : null]; } },
   { k: 'size', t: '大小', get: f => f.size, fmt: v => `${(v / 1048576).toFixed(1)} MB`, num: 1 },
@@ -411,7 +411,7 @@ const PCOLS = [
   { k: 'gcode', t: 'G-code', get: f => (f.has_gcode ? 1 : 0), fmt: v => (v ? '已下載' : '—') },
 ];
 const listSort = { k: 'path', dir: 1 };
-// 欄位顯示:檔名固定顯示,其餘可勾選;設定記在本機 (預設全部顯示)
+// 欄位顯示：檔名固定顯示，其餘可勾選；設定記在本機（預設全部顯示）
 const BASIC_COLS = ['path', 'size', 'modified', 'state', 'est', 'ftype', 'flen', 'fwt'];
 const hiddenCols = new Set(store.get('sync.cols.hidden', []));
 const visCols = () => PCOLS.filter(c => c.k === 'path' || !hiddenCols.has(c.k));
@@ -460,7 +460,7 @@ function sortedFiles() {
   });
 }
 
-// ── 縮圖與中繼資料:捲到才載、一次一個請求 ──
+// ── 縮圖與中繼資料：捲到才載、一次一個請求 ──
 const detailsCache = new Map();         // key → {thumb, meta};thumb '' = 沒有縮圖或取得失敗
 let thumbObserver = null, visQ = [], allQ = [], detailBusy = false, loadAll = null;
 let rowEls = [], rowByPath = new Map(), anchor = -1;
@@ -494,7 +494,7 @@ async function pumpDetails() {
     if (f._seq !== sy.seq) continue;
     detailsCache.set(detailKey(f), { thumb: d?.thumb || '', meta: d?.meta ?? null });
     const cur = rowByPath.get(f.path);
-    if (cur) fillRow(cur);                                             // 原地更新,不重排 (避免列在眼前跳動)
+    if (cur) fillRow(cur);                                             // 原地更新，不重排（避免列在眼前跳動）
     if (loadAll) { loadAll.done += 1; updateLoadAllUi(); }
   }
   detailBusy = false;
@@ -510,7 +510,7 @@ function updateLoadAllUi() {
   const b = $('#s-details');
   b.replaceChildren(ic(loadAll ? 'stop' : 'list', 'sm'), h('span', {}, loadAll ? `停止載入 (${loadAll.done}/${loadAll.total})` : '載入詳細資料'));
 }
-function finishLoadAll() { loadAll = null; updateLoadAllUi(); renderList(); toast('已載入全部詳細資料,可以依任何欄位排序了', 'ok'); }
+function finishLoadAll() { loadAll = null; updateLoadAllUi(); renderList(); toast('已載入全部詳細資料，可以依任何欄位排序了', 'ok'); }
 $('#s-details').addEventListener('click', () => {
   if (loadAll) { allQ.forEach(f => { f._queued = false; }); allQ = []; loadAll = null; updateLoadAllUi(); renderList(); return; }
   const todo = sy.files.filter(f => !detailsCache.has(detailKey(f)) && (f.state !== 'synced' || !f.meta));
@@ -520,7 +520,7 @@ $('#s-details').addEventListener('click', () => {
   todo.forEach(f => enqueue(f, true));
 });
 
-// ── 勾選:點整列切換;Shift 連選;Ctrl+A 全選 ──
+// ── 勾選：點整列切換；Shift 連選；Ctrl+A 全選 ──
 function setChecks() {
   let on = 0;
   rowEls.forEach(r => { const s = sy.pick.has(r.f.path); on += s; r.cb.checked = s; r.tr.classList.toggle('sel', s); });
@@ -530,7 +530,7 @@ function setChecks() {
   if (sy.pick.size) {
     const hidden = sy.pick.size - on;
     bar.hidden = false;
-    bar.replaceChildren(...[h('b', {}, `已選取 ${sy.pick.size} 個檔案`), hidden > 0 ? h('span', {}, `(其中 ${hidden} 個不在目前的篩選結果中)`) : null,
+    bar.replaceChildren(...[h('b', {}, `已選取 ${sy.pick.size} 個檔案`), hidden > 0 ? h('span', {}, `（其中 ${hidden} 個不在目前的篩選結果中）`) : null,
       h('span', { class: 'grow' }), h('button', { onclick: () => { sy.pick.clear(); setChecks(); } }, '清除選取')].filter(Boolean));
   } else bar.hidden = true;
   updateInspector();
@@ -563,7 +563,7 @@ function renderList() {
   const box = $('#s-list');
   renderStateSeg();
   if (!S.devices.length) {
-    box.replaceChildren(h('div', { class: 'empty' }, h('div', { class: 'art' }, ic('printer')), h('h3', {}, '尚未新增設備'), h('p', {}, '請先新增一台設備,才能列出它的 G-code 清單。'),
+    box.replaceChildren(h('div', { class: 'empty' }, h('div', { class: 'art' }, ic('printer')), h('h3', {}, '尚未新增設備'), h('p', {}, '請先新增一台設備，才能列出它的 G-code 清單。'),
       h('button', { class: 'btn primary', onclick: () => goto('devices') }, '前往設備頁')));
     $('#s-count').textContent = ''; return updateInspector();
   }
@@ -593,7 +593,7 @@ function renderList() {
     return r.tr;
   });
   const head = h('tr', {},
-    h('th', { class: 'chk' }, h('input', { type: 'checkbox', class: 'cb', id: 's-hcb', title: '全選 / 全不選 (目前顯示的)', onchange: e => setAllVisible(e.target.checked) })),
+    h('th', { class: 'chk' }, h('input', { type: 'checkbox', class: 'cb', id: 's-hcb', title: '全選 / 全不選（目前顯示的）', onchange: e => setAllVisible(e.target.checked) })),
     h('th', {}, ''),
     visCols().map(c => h('th', { class: `sortable${c.num ? ' num' : ''}`, title: '點擊排序',
       onclick: () => { listSort.dir = listSort.k === c.k ? -listSort.dir : 1; listSort.k = c.k; renderList(); } },
@@ -610,7 +610,7 @@ function renderList() {
 $('#s-search').addEventListener('input', debounce(e => { sy.q = e.target.value; renderList(); }, 120));
 $('#s-list').addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a') { e.preventDefault(); setAllVisible(true); } });
 
-// ── 右側面板:範圍摘要與開始按鈕 ──
+// ── 右側面板：範圍摘要與開始按鈕 ──
 function computeScope() {
   if (sy.pick.size) return { mode: 'selected', n: sy.pick.size, paths: [...sy.pick] };
   if (filterActive()) { const v = sortedFiles(); return { mode: 'filtered', n: v.length, paths: v.map(f => f.path) }; }
@@ -622,16 +622,16 @@ function updateInspector() {
   $('#sc-of').textContent = o.files ? `個檔案 / 共 ${sy.files.length} 個` : '';
   const note = $('#sc-note');
   note.classList.toggle('dim', !o.files);
-  note.textContent = !o.files ? '未開啟「G-code 清單與中繼資料」,這次不處理任何檔案。'
+  note.textContent = !o.files ? '未開啟「G-code 清單與中繼資料」，這次不處理任何檔案。'
     : sc.mode === 'selected' ? '只處理你在清單中勾選的檔案。'
-    : sc.mode === 'filtered' ? '尚未勾選檔案,處理目前搜尋 / 篩選的結果。'
-    : '尚未勾選也沒有篩選,處理清單中的全部檔案。';
+    : sc.mode === 'filtered' ? '尚未勾選檔案，處理目前搜尋 / 篩選的結果。'
+    : '尚未勾選也沒有篩選，處理清單中的全部檔案。';
   const parts = [o.history && '歷史紀錄', o.files && '清單與中繼資料', o.thumbs && '縮圖', o.gcode && 'G-code 本體'].filter(Boolean);
   const none = !parts.length;
   const empty = o.files && !o.history && sc.n === 0;
   const start = $('#s-start');
   start.disabled = S.syncing || sy.deviceId == null || none || empty || sy.loading;
-  $('#s-start-hint').textContent = sy.deviceId == null ? '請先新增並選擇設備' : none ? '請至少開啟一項同步內容' : empty ? '沒有符合範圍的檔案' : `將同步:${parts.join(' · ')}`;
+  $('#s-start-hint').textContent = sy.deviceId == null ? '請先新增並選擇設備' : none ? '請至少開啟一項同步內容' : empty ? '沒有符合範圍的檔案' : `將同步：${parts.join(' · ')}`;
 }
 
 // ── 同步執行 ──
@@ -647,15 +647,15 @@ function setRunning(on, title) {
   updateInspector();
 }
 
-/** 列印中警告:回傳 true = 強制同步。強制按鈕倒數 3 秒後才啟用;中止 (按鈕 / Esc / 點背景) 隨時有效。 */
+/** 列印中警告：回傳 true = 強制同步。強制按鈕倒數 3 秒後才啟用；中止（按鈕 / Esc / 點背景）隨時有效。 */
 function busyDialog(names) {
   let left = 3;
   const d = openDialog({
     title: '偵測到機器正在列印', tone: 'warn', icon: 'alert',
     body: h('div', { class: 'stack', style: { gap: '8px' } },
       h('p', {}, '下列設備目前', h('b', {}, '正在列印或暫停中'), ':'), h('ul', {}, names.map(n => h('li', {}, h('b', {}, n)))),
-      h('p', { class: 'muted small' }, '同步會對設備發送查詢請求,Pi 4B 效能有限,可能造成列印卡頓。建議等列印結束後再同步。')),
-    actions: [{ label: '中止 (建議)', value: false, kind: 'primary', autofocus: true }, { label: `強制同步 (${left})`, value: true, kind: 'danger', disabled: true }],
+      h('p', { class: 'muted small' }, '同步會對設備發送查詢請求，Pi 4B 效能有限，可能造成列印卡頓。建議等列印結束後再同步。')),
+    actions: [{ label: '中止（建議）', value: false, kind: 'primary', autofocus: true }, { label: `強制同步 (${left})`, value: true, kind: 'danger', disabled: true }],
   });
   const force = d.buttons[1];
   const timer = setInterval(() => {
@@ -666,12 +666,12 @@ function busyDialog(names) {
   return d.result.then(v => { clearInterval(timer); return v === true; });
 }
 
-/** 共用的開始流程:G-code 確認 → 檢查列印中 → 啟動。`req` 不含 force。 */
+/** 共用的開始流程：G-code 確認 → 檢查列印中 → 啟動。`req` 不含 force。 */
 async function launchSync(req, { title } = {}) {
   if (S.syncing) return;
   if (req.gcode) {
-    const ok = await confirmDialog({ title: '連同 G-code 檔案本體下載?', tone: 'warn', ok: '確定下載',
-      body: h('p', {}, '檔案本體通常有數 MB 到數十 MB,會增加設備負擔。確定要開始嗎?') });
+    const ok = await confirmDialog({ title: '連同 G-code 檔案本體下載？', tone: 'warn', ok: '確定下載',
+      body: h('p', {}, '檔案本體通常有數 MB 到數十 MB，會增加設備負擔。確定要開始嗎？') });
     if (!ok) return;
   }
   const busy = await call('check_busy', { ids: req.device_ids });
@@ -808,7 +808,7 @@ async function refreshReportOptions() {
 }
 const updatePickLabel = () => { $('#r-pick-label').textContent = rp.picks.size ? `逐檔指定 (${rp.picks.size})` : '逐檔指定'; $('#r-pick-btn').classList.toggle('primary', rp.picks.size > 0); };
 
-/** 逐檔指定:對話框內可搜尋、Shift 連選。 */
+/** 逐檔指定：對話框內可搜尋、Shift 連選。 */
 function openFilePicker() {
   const tmp = new Set(rp.picks);
   let q = '', rows = [], anch = -1;
@@ -832,7 +832,7 @@ function openFilePicker() {
       h('div', { class: 'row' }, h('div', { class: 'search grow' }, ic('search', 'sm'), search),
         h('button', { class: 'btn sm', onclick: () => { rows.forEach(f => tmp.add(f)); draw(); } }, '全選顯示中'), h('button', { class: 'btn sm', onclick: () => { tmp.clear(); draw(); } }, '全不選')),
       list, h('div', { class: 'row' }, count, h('span', { class: 'small muted' }, h('span', { class: 'kbd' }, 'Shift'), ' + 點選可連續多選')),
-      h('p', { class: 'small muted' }, '不指定任何檔案 = 不限制 (依上方「檔名包含」或全部)。')),
+      h('p', { class: 'small muted' }, '不指定任何檔案 = 不限制（依上方「檔名包含」或全部）。')),
     actions: [{ label: '取消', value: false }, { label: '套用', value: true, kind: 'primary' }],
   });
   draw(); search.focus();
@@ -909,7 +909,7 @@ async function preview() {
   $('#r-over').hidden = true;
   if (!r) return;
   $('#r-frame').srcdoc = r.html;
-  $('#r-info').replaceChildren(h('b', {}, `${r.jobs} 筆工作`), ` · 資料來源:${r.devices.join('、') || '無'}`);
+  $('#r-info').replaceChildren(h('b', {}, `${r.jobs} 筆工作`), ` · 資料來源：${r.devices.join('、') || '無'}`);
 }
 const schedulePreview = debounce(preview, 350);
 function onReportChange() { updateSummaries(); schedulePreview(); }
@@ -951,9 +951,9 @@ $('#r-load').addEventListener('click', async () => {
   const info = await call('get_info');
   if (info) {
     S.info = info;
-    $('#datadir').textContent = info.data_dir; $('#datadir').title = `資料目錄:${info.data_dir}`;
+    $('#datadir').textContent = info.data_dir; $('#datadir').title = `資料目錄：${info.data_dir}`;
     $('#ver').textContent = `v${info.version}`;
-    if (!info.browser) toast('找不到 Edge / Chrome:無法輸出 PDF (HTML 與 Excel 不受影響)', 'err');
+    if (!info.browser) toast('找不到 Edge / Chrome：無法輸出 PDF（HTML 與 Excel 不受影響）', 'err');
   }
   restoreOpts(); onOptsChange();
   await initReport();

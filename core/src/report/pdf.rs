@@ -1,6 +1,6 @@
-//! PDF 輸出:把 HTML 報告交給本機已安裝的 Edge / Chrome 無頭模式列印成 PDF。
-//! 好處是排版、中文字型、圖片都與 HTML 一致,且不必在程式內嵌字型或排版引擎。
-//! 需要本機有 Edge 或 Chrome (Windows 11 內建 Edge)。
+//! PDF 輸出：把 HTML 報告交給本機已安裝的 Edge / Chrome 無頭模式列印成 PDF。
+//! 好處是排版、中文字型、圖片都與 HTML 一致，且不必在程式內嵌字型或排版引擎。
+//! 需要本機有 Edge 或 Chrome（Windows 11 內建 Edge）。
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -35,11 +35,11 @@ pub fn find_browser() -> Option<PathBuf> {
 /// 把 HTML 字串轉成 PDF 檔。
 pub fn html_to_pdf(html: &str, pdf_path: &Path) -> Result<()> {
     let browser = find_browser().ok_or_else(|| {
-        Error::Pdf("找不到 Edge 或 Chrome;請安裝其一,或用 KLIPPER_EXTRACT_BROWSER 指定瀏覽器路徑".into())
+        Error::Pdf("找不到 Edge 或 Chrome；請安裝其一，或用 KLIPPER_EXTRACT_BROWSER 指定瀏覽器路徑".into())
     })?;
 
     let pdf_abs = std::path::absolute(pdf_path)?;
-    // 暫存目錄放 HTML 與瀏覽器的獨立設定檔,避免與使用者正在開的瀏覽器互相干擾
+    // 暫存目錄放 HTML 與瀏覽器的獨立設定檔，避免與使用者正在開的瀏覽器互相干擾
     let tmp = std::env::temp_dir().join(format!(
         "klipper-extract-pdf-{}-{}",
         std::process::id(),
@@ -85,7 +85,7 @@ fn run_browser(browser: &Path, html: &str, tmp: &Path, pdf: &Path) -> Result<()>
             }
             break;
         }
-        // 有些版本寫完 PDF 後仍不會立刻結束;檔案出現且大小穩定就視為完成
+        // 有些版本寫完 PDF 後仍不會立刻結束；檔案出現且大小穩定就視為完成
         if pdf.exists() && started.elapsed() > Duration::from_secs(2) {
             let s1 = std::fs::metadata(pdf).map(|m| m.len()).unwrap_or(0);
             std::thread::sleep(Duration::from_millis(500));
@@ -99,7 +99,7 @@ fn run_browser(browser: &Path, html: &str, tmp: &Path, pdf: &Path) -> Result<()>
         if started.elapsed() > TIMEOUT {
             let _ = child.kill();
             let _ = child.wait();
-            return Err(Error::Pdf("逾時 (180 秒) 仍未產生 PDF".into()));
+            return Err(Error::Pdf("逾時（180 秒）仍未產生 PDF".into()));
         }
         std::thread::sleep(Duration::from_millis(200));
     }

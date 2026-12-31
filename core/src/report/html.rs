@@ -1,5 +1,5 @@
-//! 自包含的 HTML 報告:單一檔案、無外部資源、無 JavaScript;縮圖以 data URI 內嵌。
-//! 版面含列印用 CSS,之後 PDF 直接由這份 HTML 轉出。
+//! 自包含的 HTML 報告：單一檔案、無外部資源、無 JavaScript；縮圖以 data URI 內嵌。
+//! 版面含列印用 CSS，之後 PDF 直接由這份 HTML 轉出。
 
 use std::fmt::Write;
 
@@ -22,7 +22,7 @@ pub fn escape(s: &str) -> String {
     out
 }
 
-/// 單元格的顯示文字 (HTML 與其他輸出格式共用)。
+/// 單元格的顯示文字（HTML 與其他輸出格式共用）。
 pub fn cell_text(cell: &Cell, col: &Column, utc_offset_min: i32) -> String {
     match cell {
         Cell::Empty | Cell::Image(_) => String::new(),
@@ -90,7 +90,7 @@ footer{padding:14px 36px;border-top:1px solid var(--line);color:var(--mute);font
 @media print{body{background:#fff}.page{margin:0;border-radius:0;box-shadow:none;max-width:none}main{padding:6px 18px 18px}.hero{padding:22px 24px 20px}footer{padding:10px 24px}section{margin-top:22px}h2{break-after:avoid}tr{break-inside:avoid}thead{display:table-header-group}.tw{border-radius:0}}
 "#;
 
-/// 時間範圍的顯示文字。內部的 `to` 是「不含」的上界,顯示時減 1 秒,
+/// 時間範圍的顯示文字。內部的 `to` 是「不含」的上界，顯示時減 1 秒，
 /// 讓使用者選到 6/30 的報告顯示為 `… ～ 2026-06-30 23:59` 而不是 7/1。
 pub fn range_text(d: &ReportData) -> String {
     let off = d.utc_offset_minutes;
@@ -107,7 +107,7 @@ pub fn range_text(d: &ReportData) -> String {
 pub fn render_html(d: &ReportData) -> String {
     let off = d.utc_offset_minutes;
     let mut h = String::new();
-    // 欄位多的明細表用橫向 A4 列印,比較不會被擠壓
+    // 欄位多的明細表用橫向 A4 列印，比較不會被擠壓
     let page = if d.columns.len() > 6 && d.sections.contains(&Section::JobsTable) {
         "@page{size:A4 landscape;margin:8mm}@media print{table{font-size:11px}th,td{padding:5px 7px}.card b{font-size:22px}}"
     } else {
@@ -137,7 +137,7 @@ pub fn render_html(d: &ReportData) -> String {
     }
 
     for s in &d.sections {
-        // 縮圖已改為明細表的一欄 (build_report 會把舊的章節轉成欄位)
+        // 縮圖已改為明細表的一欄（build_report 會把舊的章節轉成欄位）
         if *s == Section::Thumbnails {
             continue;
         }
@@ -196,7 +196,7 @@ fn status_breakdown(h: &mut String, d: &ReportData) {
     h.push_str("</div>\n");
 }
 
-/// 狀態欄的色標 (依顯示文字判斷,對應 `status_label`)。
+/// 狀態欄的色標（依顯示文字判斷，對應 `status_label`）。
 fn status_pill(label: &str) -> &'static str {
     match label {
         "完成" => "ok",
@@ -252,7 +252,7 @@ fn jobs_table(h: &mut String, d: &ReportData) {
     h.push_str("</tbody></table></div>\n");
 }
 
-/// 「材料消耗統計」章節:依材料種類加總長度與重量,並以長條顯示重量占比。
+/// 「材料消耗統計」章節：依材料種類加總長度與重量，並以長條顯示重量占比。
 fn materials(h: &mut String, d: &ReportData) {
     h.push_str("<h2>材料消耗統計</h2>\n");
     if d.materials.is_empty() {
@@ -260,7 +260,7 @@ fn materials(h: &mut String, d: &ReportData) {
         return;
     }
     let t = super::MaterialTotal::sum(&d.materials);
-    h.push_str("<div class=\"tw keep\"><table class=\"mat\"><thead><tr><th>材料</th><th class=\"num\">工作數</th><th class=\"num\">用量 (m)</th><th class=\"num\">重量 (g)</th><th>占比 (依重量)</th></tr></thead><tbody>\n");
+    h.push_str("<div class=\"tw keep\"><table class=\"mat\"><thead><tr><th>材料</th><th class=\"num\">工作數</th><th class=\"num\">用量 (m)</th><th class=\"num\">重量 (g)</th><th>占比（依重量）</th></tr></thead><tbody>\n");
     for m in &d.materials {
         let share = if t.weight_g > 0.0 { m.weight_g / t.weight_g * 100.0 } else { 0.0 };
         let _ = write!(
@@ -272,7 +272,7 @@ fn materials(h: &mut String, d: &ReportData) {
     let _ = write!(
         h,
         "</tbody><tfoot><tr><td>總計</td><td class=\"num\">{}</td><td class=\"num\">{:.1}</td><td class=\"num\">{:.1}</td><td></td></tr></tfoot></table></div>\n\
-         <p class=\"foot\">用量取自列印紀錄的實際進料長度;重量為切片軟體對整份檔案的估算值 (取消或失敗的工作可能高估),缺資料者以 0 計。</p>\n",
+         <p class=\"foot\">用量取自列印紀錄的實際進料長度；重量為切片軟體對整份檔案的估算值（取消或失敗的工作可能高估），缺資料者以 0 計。</p>\n",
         t.jobs, t.length_m, t.weight_g
     );
 }
@@ -350,7 +350,7 @@ mod tests {
     fn range_shows_inclusive_end() {
         let mut d = data();
         assert_eq!(range_text(&d), "全部期間");
-        // 本地 2026-06-01 ~ 06-30 (含):內部 to 為 07-01 00:00 (不含),顯示應是 06-30 23:59
+        // 本地 2026-06-01 ～ 06-30（含）：內部 to 為 07-01 00:00（不含），顯示應是 06-30 23:59
         d.utc_offset_minutes = 0;
         d.from = Some(1_780_272_000.0); // 2026-06-01 00:00 UTC
         d.to = Some(1_782_864_000.0); // 2026-07-01 00:00 UTC
@@ -363,10 +363,10 @@ mod tests {
         assert!(html.contains(">12.3<")); // 1 位小數
         assert!(html.contains("2023-11-15 06:13")); // +480 分鐘
         assert!(html.contains("data:image/png;base64,Zm9v"));
-        // 縮圖在明細列內 (同一個 <tr>),不是獨立圖庫
+        // 縮圖在明細列內（同一個 <tr>），不是獨立圖庫
         let tr = html.rsplit("<tbody>").next().unwrap().split("</tr>").next().unwrap();
         assert!(tr.contains("<td class=\"img\"><img"));
-        // 材料消耗統計:各材料 + 總計 (17.5 / 45.5 的加總)
+        // 材料消耗統計：各材料 + 總計（17.5 / 45.5 的加總）
         assert!(html.contains("材料消耗統計"));
         assert!(html.contains(">15.0<") && html.contains(">45.5<") && html.contains(">3<"));
         assert!(html.contains("100.0%"));

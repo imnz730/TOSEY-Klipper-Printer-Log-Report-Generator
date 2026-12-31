@@ -1,5 +1,5 @@
 //! 從 Moonraker 的檔案中繼資料 (`/server/files/metadata`) 取出清單要顯示的欄位。
-//! 缺的欄位就是 None;整份中繼資料都認不得時回傳 None (前端顯示「—」)。
+//! 缺的欄位就是 None；整份中繼資料都認不得時回傳 None（前端顯示「—」）。
 
 use serde::Serialize;
 use serde_json::Value;
@@ -8,16 +8,16 @@ use serde_json::Value;
 pub struct FileMeta {
     /// 「切片軟體 版本」
     pub slicer: Option<String>,
-    /// 預估列印時間 (秒)
+    /// 預估列印時間（秒）
     pub estimated_time: Option<f64>,
     pub layer_height: Option<f64>,
     pub first_layer_height: Option<f64>,
     pub nozzle_diameter: Option<f64>,
     pub filament_type: Option<String>,
     pub filament_name: Option<String>,
-    /// 預估耗材長度 (公尺)
+    /// 預估耗材長度（公尺）
     pub filament_length_m: Option<f64>,
-    /// 預估耗材重量 (公克,整份檔案)
+    /// 預估耗材重量（公克，整份檔案）
     pub filament_weight_g: Option<f64>,
     pub layer_count: Option<u64>,
     pub object_height: Option<f64>,

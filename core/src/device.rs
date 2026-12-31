@@ -6,7 +6,7 @@ pub const DEFAULT_MOONRAKER_PORT: u16 = 80;
 pub const DEFAULT_SSH_PORT: u16 = 22;
 pub const DEFAULT_SSH_USER: &str = "pi";
 
-/// 已儲存的設備 (一台客戶機台)。
+/// 已儲存的設備（一台客戶機台）。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Device {
     pub id: i64,
@@ -43,8 +43,8 @@ impl NewDevice {
         }
     }
 
-    /// 修剪空白、正規化主機欄位並驗證,回傳可直接寫入資料庫的版本。
-    /// 主機欄位可直接貼網址 (如 `http://vc4-300-enc-01.local/`);網址裡的埠號會取代 `moonraker_port`。
+    /// 修剪空白、正規化主機欄位並驗證，回傳可直接寫入資料庫的版本。
+    /// 主機欄位可直接貼網址（如 `http://vc4-300-enc-01.local/`）；網址裡的埠號會取代 `moonraker_port`。
     pub fn validated(mut self) -> Result<Self> {
         self.name = self.name.trim().to_string();
         let (host, port) = normalize_host(&self.host)?;
@@ -68,7 +68,7 @@ impl NewDevice {
                 .any(|c| c.is_whitespace() || matches!(c, '/' | '@' | '\\'))
         {
             return Err(Error::Invalid(
-                "host 只能是 IP 或主機名稱 (不可含空白、/、@)".into(),
+                "host 只能是 IP 或主機名稱（不可含空白、/、@）".into(),
             ));
         }
         if self.ssh_user.is_empty() {
@@ -81,23 +81,23 @@ impl NewDevice {
     }
 }
 
-/// 把使用者輸入的「主機」整理成純主機名稱/IP,並取出網址中的埠號。
-/// 接受:`host`、`host:7125`、`http://host/`、`http://host:7125/mainsail/#/`、`[fe80::1]:7125`。
-/// 目前只支援 http (Moonraker 在區網內通常不走 TLS)。
+/// 把使用者輸入的「主機」整理成純主機名稱/IP，並取出網址中的埠號。
+/// 接受：`host`、`host:7125`、`http://host/`、`http://host:7125/mainsail/#/`、`[fe80::1]:7125`。
+/// 目前只支援 http（Moonraker 在區網內通常不走 TLS）。
 pub fn normalize_host(input: &str) -> Result<(String, Option<u16>)> {
     let s = input.trim();
     let rest = match s.split_once("://") {
         Some((scheme, rest)) => {
             if !scheme.eq_ignore_ascii_case("http") {
                 return Err(Error::Invalid(format!(
-                    "目前只支援 http:// 網址 (收到 {scheme}://);請改用 IP 或主機名稱"
+                    "目前只支援 http:// 網址（收到 {scheme}://）；請改用 IP 或主機名稱"
                 )));
             }
             rest
         }
         None => s,
     };
-    // 去掉路徑、查詢字串與 #fragment (例如瀏覽器網址列複製來的 /#/dashboard)
+    // 去掉路徑、查詢字串與 #fragment（例如瀏覽器網址列複製來的 /#/dashboard）
     let rest = rest.split(['/', '?', '#']).next().unwrap_or("");
 
     let (host, port) = if let Some(r) = rest.strip_prefix('[') {
@@ -107,14 +107,14 @@ pub fn normalize_host(input: &str) -> Result<(String, Option<u16>)> {
         let port = match after.strip_prefix(':') {
             Some(p) => Some(parse_port(p)?),
             None if after.is_empty() => None,
-            None => return Err(Error::Invalid(format!("無效的位址: {rest}"))),
+            None => return Err(Error::Invalid(format!("無效的位址： {rest}"))),
         };
         (h, port)
     } else if rest.matches(':').count() == 1 {
         let (h, p) = rest.split_once(':').expect("one colon");
         (h, Some(parse_port(p)?))
     } else {
-        (rest, None) // 一般主機名稱,或未加括號的 IPv6
+        (rest, None) // 一般主機名稱，或未加括號的 IPv6
     };
     Ok((host.to_ascii_lowercase(), port))
 }
@@ -123,10 +123,10 @@ fn parse_port(p: &str) -> Result<u16> {
     p.parse::<u16>()
         .ok()
         .filter(|p| *p != 0)
-        .ok_or_else(|| Error::Invalid(format!("無效的連接埠: {p:?}")))
+        .ok_or_else(|| Error::Invalid(format!("無效的連接埠： {p:?}")))
 }
 
-/// 編輯設備:`None` 代表不變。`note` 用雙層 Option 以區分「不變」與「清除」。
+/// 編輯設備：`None` 代表不變。`note` 用雙層 Option 以區分「不變」與「清除」。
 #[derive(Debug, Clone, Default)]
 pub struct DevicePatch {
     pub name: Option<String>,
@@ -198,7 +198,7 @@ mod tests {
     #[test]
     fn rejects_unsupported_or_malformed_urls() {
         for bad in ["https://x.local/", "ftp://x", "http://", "http://[fe80::1", "x:0", "x:abc", "x:99999", "http://u@h/", "x: "] {
-            assert!(NewDevice::new("A", bad).validated().is_err(), "應拒絕: {bad}");
+            assert!(NewDevice::new("A", bad).validated().is_err(), "應拒絕： {bad}");
         }
     }
 

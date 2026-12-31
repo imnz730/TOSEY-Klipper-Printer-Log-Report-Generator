@@ -1,8 +1,8 @@
-//! Excel (.xlsx) 輸出,LibreOffice Calc 與 Excel 皆可開啟編輯。
+//! Excel (.xlsx) 輸出，LibreOffice Calc 與 Excel 皆可開啟編輯。
 //!
-//! 資料以「真正的型別」寫入 (數字、日期時間、時間長度),不是文字,
-//! 所以使用者可直接排序、篩選、套公式、畫圖。明細表附自動篩選、凍結標題列,
-//! 以及用 SUBTOTAL 的合計列 (篩選後會跟著變)。
+//! 資料以「真正的型別」寫入（數字、日期時間、時間長度），不是文字，
+//! 所以使用者可直接排序、篩選、套公式、畫圖。明細表附自動篩選、凍結標題列，
+//! 以及用 SUBTOTAL 的合計列（篩選後會跟著變）。
 
 use rust_xlsxwriter::{Chart, ChartType, Format, FormatAlign, FormatBorder, Formula, Image, Workbook, Worksheet};
 
@@ -24,7 +24,7 @@ use crate::error::Result;
 const SUMMARY_SHEET: &str = "摘要";
 const TABLE_SHEET: &str = "明細";
 
-/// Excel 的日期序號 (1900 系統):Unix 秒 + 時區位移。
+/// Excel 的日期序號（1900 系統）：Unix 秒 + 時區位移。
 fn excel_datetime(unix: f64, offset_min: i32) -> f64 {
     unix / 86_400.0 + 25_569.0 + offset_min as f64 / 1_440.0
 }
@@ -94,12 +94,12 @@ pub fn render_xlsx(d: &ReportData) -> Result<Vec<u8>> {
             let m1 = Format::new().set_num_format("0.0");
             ws.write_string(row, 0, "列印工作數")?;
             ws.write_number_with_format(row, 1, s.jobs as f64, &int)?;
-            ws.write_string(row + 1, 0, "成功率 (完成 ÷ 已結束)")?;
+            ws.write_string(row + 1, 0, "成功率（完成 ÷ 已結束）")?;
             match s.success_rate {
                 Some(r) => ws.write_number_with_format(row + 1, 1, r, &pct)?,
                 None => ws.write_string(row + 1, 1, "—")?,
             };
-            ws.write_string(row + 2, 0, "總列印時間 (時:分)")?;
+            ws.write_string(row + 2, 0, "總列印時間（時：分）")?;
             ws.write_number_with_format(row + 2, 1, s.total_print_secs / 86_400.0, &dur)?;
             ws.write_string(row + 3, 0, "總耗材用量 (m)")?;
             ws.write_number_with_format(row + 3, 1, s.total_filament_m, &m1)?;
@@ -155,7 +155,7 @@ fn write_table(ws: &mut Worksheet, d: &ReportData) -> Result<()> {
         .set_border_bottom(FormatBorder::Medium)
         .set_border_bottom_color(ACCENT);
 
-    // 內文格式 (垂直置中、淡分隔線);偶數列另有斑馬紋底色
+    // 內文格式（垂直置中、淡分隔線）；偶數列另有斑馬紋底色
     let body = |f: Format, zebra: bool| {
         let f = f
             .set_align(FormatAlign::VerticalCenter)
@@ -186,7 +186,7 @@ fn write_table(ws: &mut Worksheet, d: &ReportData) -> Result<()> {
         ws.write_string_with_format(0, ci as u16, c.label, &hdr)?;
     }
 
-    // 合計列用的累計 (與 SUBTOTAL 公式的快取值一致)
+    // 合計列用的累計（與 SUBTOTAL 公式的快取值一致）
     let mut sums = vec![0.0f64; d.columns.len()];
     for (ri, row) in d.rows.iter().enumerate() {
         let r = ri as u32 + 1;
@@ -213,7 +213,7 @@ fn write_table(ws: &mut Worksheet, d: &ReportData) -> Result<()> {
                 }
                 Cell::Image(i) => {
                     ws.write_blank(r, c, &fmts[ci])?;
-                    // 圖檔毀損時略過該張,不讓整份報告失敗
+                    // 圖檔毀損時略過該張，不讓整份報告失敗
                     if let Some(img) = d.thumbnails.get(*i).and_then(|t| Image::new_from_buffer(&t.bytes).ok()) {
                         let scale = (THUMB_PX / img.height().max(1.0)).min(1.0);
                         let img = img.set_scale_width(scale).set_scale_height(scale);
@@ -234,10 +234,10 @@ fn write_table(ws: &mut Worksheet, d: &ReportData) -> Result<()> {
     let n = d.rows.len() as u32;
     if n > 0 {
         ws.autofilter(0, 0, n, d.columns.len() as u16 - 1)?;
-        // 合計列:SUBTOTAL(109) 會略過被篩選掉的列
+        // 合計列：SUBTOTAL(109) 會略過被篩選掉的列
         let total_row = n + 2;
         let total_fmt = Format::new().set_bold().set_background_color(0xEAEEFC).set_border_top(FormatBorder::Medium).set_border_top_color(ACCENT);
-        ws.write_string_with_format(total_row, label_col as u16, "合計 (依篩選結果)", &total_fmt)?;
+        ws.write_string_with_format(total_row, label_col as u16, "合計（依篩選結果）", &total_fmt)?;
         for (ci, col) in d.columns.iter().enumerate() {
             if ci != label_col && super::fields::is_summable(col.key) {
                 let letter = col_letter(ci);
@@ -250,7 +250,7 @@ fn write_table(ws: &mut Worksheet, d: &ReportData) -> Result<()> {
     }
     ws.set_freeze_panes(1, 0)?;
 
-    // 材料消耗統計放在表格右側 (與表格篩選互不影響;數值為整份結果的加總)
+    // 材料消耗統計放在表格右側（與表格篩選互不影響；數值為整份結果的加總）
     if d.sections.contains(&Section::Materials) && !d.materials.is_empty() {
         let col = d.columns.len() as u16 + 1;
         ws.write_string_with_format(0, col, "材料消耗統計", &Format::new().set_bold().set_font_size(13).set_font_color(ACCENT))?;
@@ -263,7 +263,7 @@ fn write_table(ws: &mut Worksheet, d: &ReportData) -> Result<()> {
     Ok(())
 }
 
-/// 材料消耗統計表 (材料 / 工作數 / 用量 m / 重量 g) 加總計列;從 (row, col) 開始寫。
+/// 材料消耗統計表（材料 / 工作數 / 用量 m / 重量 g）加總計列；從 (row, col) 開始寫。
 fn write_materials(ws: &mut Worksheet, row: u32, col: u16, list: &[MaterialTotal]) -> Result<()> {
     let hdr = Format::new().set_bold().set_font_color(0xFFFFFF).set_background_color(HEAD_BG).set_align(FormatAlign::VerticalCenter);
     let line = Format::new().set_border_bottom(FormatBorder::Thin).set_border_bottom_color(RULE);
@@ -286,7 +286,7 @@ fn write_materials(ws: &mut Worksheet, row: u32, col: u16, list: &[MaterialTotal
     ws.write_number_with_format(r, col + 1, t.jobs as f64, &top)?;
     ws.write_number_with_format(r, col + 2, t.length_m, &topn)?;
     ws.write_number_with_format(r, col + 3, t.weight_g, &topn)?;
-    ws.write_string_with_format(r + 1, col, "重量為切片軟體估算值 (整份檔案),取消/失敗的工作可能高估", &Format::new().set_italic().set_font_color(MUTE))?;
+    ws.write_string_with_format(r + 1, col, "重量為切片軟體估算值（整份檔案），取消/失敗的工作可能高估", &Format::new().set_italic().set_font_color(MUTE))?;
     Ok(())
 }
 
@@ -313,7 +313,7 @@ mod tests {
         assert_eq!(col_letter(26), "AA");
         assert_eq!(col_letter(701), "ZZ");
         assert_eq!(col_letter(702), "AAA");
-        // 1970-01-01 00:00 UTC = 25569;台灣 +8h = +1/3 天
+        // 1970-01-01 00:00 UTC = 25569；台灣 +8h = +1/3 天
         assert_eq!(excel_datetime(0.0, 0), 25_569.0);
         assert!((excel_datetime(0.0, 480) - (25_569.0 + 1.0 / 3.0)).abs() < 1e-9);
         assert_eq!(display_width("ab中"), 4);

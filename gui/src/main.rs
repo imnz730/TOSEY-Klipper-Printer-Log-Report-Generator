@@ -1,7 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 //! TOSEY Print Report Generator — 桌面介面 (Tauri)。
-//! 這裡只是薄薄一層:所有邏輯都在 `extractor-core`,與 CLI 共用。
+//! 這裡只是薄薄一層：所有邏輯都在 `extractor-core`，與 CLI 共用。
 
 mod sync_task;
 
@@ -91,14 +91,14 @@ fn remove_device(st: State<AppState>, id: i64) -> R<()> {
     store(&st)?.remove_device(id).map_err(err)
 }
 
-/// 測試連線 (唯讀)。
+/// 測試連線（唯讀）。
 #[tauri::command]
 async fn ping_device(st: State<'_, AppState>, id: i64) -> R<String> {
     let device = store(&st)?.get_device(id).map_err(err)?;
     let client = MoonrakerClient::for_device(&device, ClientOptions::default()).map_err(err)?;
     let info = client.server_info().await.map_err(err)?;
     Ok(format!(
-        "連線成功:Moonraker {},Klippy {}",
+        "連線成功：Moonraker {},Klippy {}",
         info.moonraker_version.as_deref().unwrap_or("?"),
         info.klippy_state.as_deref().unwrap_or("?")
     ))
@@ -113,7 +113,7 @@ struct DeviceStatus {
     error: Option<String>,
 }
 
-/// 設備即時狀態 (唯讀,兩個小查詢:`/server/info` 與 `print_stats`)。連不上不算錯誤,回報 online=false。
+/// 設備即時狀態（唯讀，兩個小查詢：`/server/info` 與 `print_stats`）。連不上不算錯誤，回報 online=false。
 #[tauri::command]
 async fn device_status(st: State<'_, AppState>, id: i64) -> R<DeviceStatus> {
     let device = store(&st)?.get_device(id).map_err(err)?;
@@ -130,7 +130,7 @@ async fn device_status(st: State<'_, AppState>, id: i64) -> R<DeviceStatus> {
     })
 }
 
-/// 每台設備已同步的資料量與最近同步時間 (只讀本機資料庫)。
+/// 每台設備已同步的資料量與最近同步時間（只讀本機資料庫）。
 #[tauri::command]
 fn device_overview(st: State<AppState>) -> R<Vec<extractor_core::DeviceOverview>> {
     store(&st)?.device_overview().map_err(err)
@@ -213,7 +213,7 @@ fn preview_report(st: State<AppState>, spec: ReportSpec) -> R<Preview> {
     })
 }
 
-/// 依副檔名輸出 .html / .xlsx / .pdf。PDF 轉換要數秒,放到背景執行緒。
+/// 依副檔名輸出 .html / .xlsx / .pdf。PDF 轉換要數秒，放到背景執行緒。
 #[tauri::command]
 async fn export_report(st: State<'_, AppState>, spec: ReportSpec, path: String) -> R<String> {
     let data = st.data.clone();
@@ -230,7 +230,7 @@ async fn export_report(st: State<'_, AppState>, spec: ReportSpec, path: String) 
             "xlsx" => std::fs::write(&path, render_xlsx(&report).map_err(err)?).map_err(err)?,
             "pdf" => html_to_pdf(&render_html(&report), std::path::Path::new(&path)).map_err(err)?,
             "html" | "htm" => std::fs::write(&path, render_html(&report)).map_err(err)?,
-            _ => return Err(format!("不支援的格式: .{ext} (支援 .html .xlsx .pdf)")),
+            _ => return Err(format!("不支援的格式： .{ext}（支援 .html .xlsx .pdf）")),
         }
         Ok(format!("已輸出 {} 筆工作 → {path}", report.rows.len()))
     })
@@ -246,7 +246,7 @@ fn save_spec(spec: ReportSpec, path: String) -> R<()> {
 #[tauri::command]
 fn load_spec(path: String) -> R<ReportSpec> {
     let text = std::fs::read_to_string(&path).map_err(err)?;
-    serde_json::from_str(&text).map_err(|e| format!("不是有效的報告設定檔: {e}"))
+    serde_json::from_str(&text).map_err(|e| format!("不是有效的報告設定檔： {e}"))
 }
 
 // ───────────────────────── 檔案清單 / 同步 ─────────────────────────
@@ -259,7 +259,7 @@ struct FileDto {
     has_gcode: bool,
 }
 
-/// 已同步的 G-code 清單,供「連同下載 G-code」時逐檔勾選。
+/// 已同步的 G-code 清單，供「連同下載 G-code」時逐檔勾選。
 #[tauri::command]
 fn list_device_files(st: State<AppState>, id: i64) -> R<Vec<FileDto>> {
     Ok(store(&st)?
@@ -280,23 +280,23 @@ struct RemoteFileDto {
     path: String,
     size: u64,
     modified: f64,
-    /// new = 本機沒有;changed = 設備上已變動;synced = 已同步且未變
+    /// new = 本機沒有；changed = 設備上已變動；synced = 已同步且未變
     state: &'static str,
     has_gcode: bool,
-    /// 切片中繼資料 (已同步且未變動才有;其餘由 `file_details` 即時補上)
+    /// 切片中繼資料（已同步且未變動才有；其餘由 `file_details` 即時補上）
     meta: Option<FileMeta>,
-    /// 列印歷史統計 (來自已同步的歷史紀錄)
+    /// 列印歷史統計（來自已同步的歷史紀錄）
     prints: u32,
     completed: u32,
     last_print: Option<f64>,
     last_status: Option<String>,
 }
 
-/// 直接向設備取得 G-code 清單 (唯讀,只發一次 `/server/files/list`,不下載任何檔案),
+/// 直接向設備取得 G-code 清單（唯讀，只發一次 `/server/files/list`，不下載任何檔案），
 /// 並與本機已同步的狀態比對。
 #[tauri::command]
 async fn fetch_device_files(st: State<'_, AppState>, id: i64) -> R<Vec<RemoteFileDto>> {
-    // Store 不是 Send,要在 await 之前釋放
+    // Store 不是 Send，要在 await 之前釋放
     let (device, local, metas, stats) = {
         let s = store(&st)?;
         let device = s.get_device(id).map_err(err)?;
@@ -320,7 +320,7 @@ async fn fetch_device_files(st: State<'_, AppState>, id: i64) -> R<Vec<RemoteFil
                 Some(l) if l.size != f.size || (l.modified - f.modified).abs() > 0.001 => "changed",
                 Some(_) => "synced",
             };
-            // 檔名在列印歷史裡是完整相對路徑,與清單路徑一致
+            // 檔名在列印歷史裡是完整相對路徑，與清單路徑一致
             let stat = stats.get(&f.path);
             RemoteFileDto {
                 state,
@@ -350,12 +350,12 @@ fn image_data_url(ext: &str, bytes: &[u8]) -> String {
 struct FileDetails {
     /// 縮圖 (data URL)
     thumb: Option<String>,
-    /// 切片中繼資料欄位 (已同步檔案由清單帶入,這裡只在即時向設備取得時才有)
+    /// 切片中繼資料欄位（已同步檔案由清單帶入，這裡只在即時向設備取得時才有）
     meta: Option<FileMeta>,
 }
 
-/// 清單用的詳細資料:縮圖 + 中繼資料欄位。已同步且未變動的檔案直接讀本機縮圖;
-/// 否則向設備唯讀取得 (一次 metadata + 一張小縮圖,不寫入任何資料)。取得失敗回傳空值,不報錯。
+/// 清單用的詳細資料：縮圖 + 中繼資料欄位。已同步且未變動的檔案直接讀本機縮圖；
+/// 否則向設備唯讀取得（一次 metadata + 一張小縮圖，不寫入任何資料）。取得失敗回傳空值，不報錯。
 #[tauri::command]
 async fn file_details(st: State<'_, AppState>, id: i64, path: String, state: String) -> R<FileDetails> {
     let (device, local) = {
@@ -392,7 +392,7 @@ struct BusyDto {
     name: String,
 }
 
-/// 開始同步前檢查哪些設備正在列印 (唯讀,每台一次 `print_stats` 查詢);連不上的視為「未知」不列入,
+/// 開始同步前檢查哪些設備正在列印（唯讀，每台一次 `print_stats` 查詢）；連不上的視為「未知」不列入，
 /// 之後同步時會給出明確的連線錯誤。
 #[tauri::command]
 async fn check_busy(st: State<'_, AppState>, ids: Vec<i64>) -> R<Vec<BusyDto>> {

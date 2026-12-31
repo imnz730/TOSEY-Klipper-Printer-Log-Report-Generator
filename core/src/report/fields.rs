@@ -10,11 +10,11 @@ pub enum CellKind {
     Time,
     /// 秒
     Duration,
-    /// 縮圖 (內容為 [`Cell::Image`] 指向報告的縮圖池)
+    /// 縮圖（內容為 [`Cell::Image`] 指向報告的縮圖池）
     Image,
 }
 
-/// 報告可選的欄位。`key` 是穩定識別字 (存在 ReportSpec 裡),`label` 是顯示名稱。
+/// 報告可選的欄位。`key` 是穩定識別字（存在 ReportSpec 裡），`label` 是顯示名稱。
 #[derive(Debug, Clone, Copy)]
 pub struct FieldDef {
     pub key: &'static str,
@@ -30,7 +30,7 @@ const fn f(key: &'static str, label: &'static str, kind: CellKind, decimals: u8)
 
 use CellKind::*;
 
-/// 欄位目錄。新增欄位只要在這裡加一筆並在 [`extract`] 補一個分支,不需改資料表。
+/// 欄位目錄。新增欄位只要在這裡加一筆並在 [`extract`] 補一個分支，不需改資料表。
 pub const FIELDS: &[FieldDef] = &[
     f("thumbnail", "縮圖", Image, 0),
     f("device", "設備", Text, 0),
@@ -66,7 +66,7 @@ pub const DEFAULT_COLUMNS: &[&str] = &[
     "filament_type",
 ];
 
-/// 加總有意義的欄位 (時間長度、用量)。層高、溫度這類屬性加總沒有意義,不放合計。
+/// 加總有意義的欄位（時間長度、用量）。層高、溫度這類屬性加總沒有意義，不放合計。
 pub fn is_summable(key: &str) -> bool {
     matches!(
         key,
@@ -89,7 +89,7 @@ pub enum Cell {
     Image(usize),
 }
 
-/// 取出某工作在某欄位的值;缺資料回 `Cell::Empty`。
+/// 取出某工作在某欄位的值；缺資料回 `Cell::Empty`。
 pub fn extract(key: &str, job: &JobFull) -> Cell {
     let meta = &job.raw["metadata"];
     let text = |v: &Value| v.as_str().map_or(Cell::Empty, |s| Cell::Text(s.to_string()));
@@ -120,8 +120,8 @@ pub fn extract(key: &str, job: &JobFull) -> Cell {
     }
 }
 
-/// 列印結果的顯示名稱;資料庫與篩選仍用 Moonraker 的原值,只有報告輸出時才翻成中文。
-/// 「未完成歸類為測試研發」選項啟用時,報告中取代原狀態的內部值。
+/// 列印結果的顯示名稱；資料庫與篩選仍用 Moonraker 的原值，只有報告輸出時才翻成中文。
+/// 「未完成歸類為測試研發」選項啟用時，報告中取代原狀態的內部值。
 pub const RND_STATUS: &str = "rnd";
 
 pub fn status_label(status: &str) -> &str {

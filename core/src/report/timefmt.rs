@@ -1,5 +1,5 @@
-/// 以固定 UTC 位移 (分鐘) 格式化 Unix 秒為 `YYYY-MM-DD HH:MM`。
-/// 不依賴時區資料庫:呼叫端 (CLI/GUI) 從系統取得位移後放進 ReportSpec。
+/// 以固定 UTC 位移（分鐘）格式化 Unix 秒為 `YYYY-MM-DD HH:MM`。
+/// 不依賴時區資料庫：呼叫端 (CLI/GUI) 從系統取得位移後放進 ReportSpec。
 pub fn fmt_datetime(secs: f64, offset_min: i32) -> String {
     let t = secs.floor() as i64 + offset_min as i64 * 60;
     let (days, rem) = (t.div_euclid(86_400), t.rem_euclid(86_400));
@@ -18,7 +18,7 @@ pub fn fmt_duration(secs: f64) -> String {
     }
 }
 
-/// Howard Hinnant 的 civil_from_days:自 1970-01-01 起算的天數 → (年, 月, 日)。
+/// Howard Hinnant 的 civil_from_days：自 1970-01-01 起算的天數 →（年， 月， 日）。
 fn civil_from_days(z: i64) -> (i64, u32, u32) {
     let z = z + 719_468;
     let era = z.div_euclid(146_097);

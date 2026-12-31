@@ -1,5 +1,5 @@
-//! 報告:使用者以 [`ReportSpec`] 選擇設備、時間區間、檔案與欄位,
-//! 先組成與格式無關的 [`ReportData`],再交給各輸出器 (目前:HTML)。
+//! 報告：使用者以 [`ReportSpec`] 選擇設備、時間區間、檔案與欄位，
+//! 先組成與格式無關的 [`ReportData`]，再交給各輸出器（目前：HTML）。
 
 pub mod fields;
 pub mod html;
@@ -14,7 +14,7 @@ use crate::db::{JobFull, JobQuery, Store};
 use crate::error::{Error, Result};
 pub use fields::{Cell, CellKind, FieldDef, DEFAULT_COLUMNS, FIELDS};
 
-/// 縮圖池最多收錄幾張不同的圖,避免報告檔過大 (超過的工作該欄留空)。
+/// 縮圖池最多收錄幾張不同的圖，避免報告檔過大（超過的工作該欄留空）。
 pub const MAX_THUMBNAILS: usize = 200;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -22,9 +22,9 @@ pub const MAX_THUMBNAILS: usize = 200;
 pub enum Section {
     Summary,
     StatusBreakdown,
-    /// 材料消耗統計 (依材料種類加總長度與重量)。
+    /// 材料消耗統計（依材料種類加總長度與重量）。
     Materials,
-    /// 舊版範本相容:縮圖已改為明細表的「縮圖」欄,載入時自動轉成欄位。
+    /// 舊版範本相容：縮圖已改為明細表的「縮圖」欄，載入時自動轉成欄位。
     Thumbnails,
     JobsTable,
 }
@@ -34,26 +34,26 @@ pub enum Section {
 #[serde(default)]
 pub struct ReportSpec {
     pub title: String,
-    /// 使用者自行撰寫的說明文字,會原樣放進報告。
+    /// 使用者自行撰寫的說明文字，會原樣放進報告。
     pub notes: String,
     /// 空 = 所有設備。
     pub device_ids: Vec<i64>,
-    /// 時間區間 (Unix 秒),`from` 含、`to` 不含。
+    /// 時間區間（Unix 秒），`from` 含、`to` 不含。
     pub from: Option<f64>,
     pub to: Option<f64>,
     /// 空 = 所有狀態。
     pub statuses: Vec<String>,
-    /// 精確檔名 (勾選),與 `filename_contains` 為「或」。全空 = 所有檔案。
+    /// 精確檔名（勾選），與 `filename_contains` 為「或」。全空 = 所有檔案。
     pub filenames: Vec<String>,
     pub filename_contains: Option<String>,
-    /// 把所有「未完成」的列印結果 (取消、錯誤、中斷、斷線…,不含進行中) 歸類為「測試研發」:
-    /// 狀態欄、狀態分布一律顯示為測試研發,且不再計算成功率。
+    /// 把所有「未完成」的列印結果（取消、錯誤、中斷、斷線…，不含進行中）歸類為「測試研發」：
+    /// 狀態欄、狀態分布一律顯示為測試研發，且不再計算成功率。
     pub unfinished_as_rnd: bool,
-    /// 欄位 key,順序即顯示順序 (見 [`FIELDS`])。
+    /// 欄位 key，順序即顯示順序（見 [`FIELDS`]）。
     pub columns: Vec<String>,
     /// 章節與順序。
     pub sections: Vec<Section>,
-    /// 顯示時間用的 UTC 位移 (分鐘),如台灣 +480。
+    /// 顯示時間用的 UTC 位移（分鐘），如台灣 +480。
     pub utc_offset_minutes: i32,
 }
 
@@ -88,13 +88,13 @@ pub struct Column {
 pub struct Summary {
     pub jobs: usize,
     pub completed: usize,
-    /// 已結束 (非進行中) 的工作數。
+    /// 已結束（非進行中）的工作數。
     pub finished: usize,
-    /// completed / finished;沒有已結束工作時為 `None`。
+    /// completed / finished；沒有已結束工作時為 `None`。
     pub success_rate: Option<f64>,
     pub total_print_secs: f64,
     pub total_filament_m: f64,
-    /// (狀態, 筆數),筆數多到少。
+    ///（狀態， 筆數），筆數多到少。
     pub by_status: Vec<(String, usize)>,
     pub first_start: Option<f64>,
     pub last_start: Option<f64>,
@@ -105,9 +105,9 @@ pub struct Summary {
 pub struct MaterialTotal {
     pub name: String,
     pub jobs: usize,
-    /// 實際進料長度 (公尺)。
+    /// 實際進料長度（公尺）。
     pub length_m: f64,
-    /// 切片軟體估算的重量 (公克)。
+    /// 切片軟體估算的重量（公克）。
     pub weight_g: f64,
 }
 
@@ -132,7 +132,7 @@ pub struct Thumb {
 /// 與輸出格式無關的報告內容。
 #[derive(Debug, Clone)]
 pub struct ReportData {
-    /// 是否已把未完成結果歸類為測試研發 (報告上會註明,成功率不計算)。
+    /// 是否已把未完成結果歸類為測試研發（報告上會註明，成功率不計算）。
     pub unfinished_as_rnd: bool,
     pub title: String,
     pub notes: String,
@@ -140,19 +140,19 @@ pub struct ReportData {
     pub utc_offset_minutes: i32,
     pub from: Option<f64>,
     pub to: Option<f64>,
-    /// 實際出現在報告中的設備名稱 (標示資料來源)。
+    /// 實際出現在報告中的設備名稱（標示資料來源）。
     pub devices: Vec<String>,
     pub sections: Vec<Section>,
     pub columns: Vec<Column>,
     pub rows: Vec<Vec<Cell>>,
     pub summary: Summary,
-    /// 縮圖池:明細表的 [`Cell::Image`] 以索引參照,相同檔案只存一份。
+    /// 縮圖池：明細表的 [`Cell::Image`] 以索引參照，相同檔案只存一份。
     pub thumbnails: Vec<Thumb>,
-    /// 各材料種類的總消耗量 (長度多到少)。
+    /// 各材料種類的總消耗量（長度多到少）。
     pub materials: Vec<MaterialTotal>,
 }
 
-/// 依規格查詢並組成報告資料。`now` 為產生時間 (Unix 秒)。
+/// 依規格查詢並組成報告資料。`now` 為產生時間（Unix 秒）。
 pub fn build_report(
     store: &Store,
     blobs: &BlobStore,
@@ -172,7 +172,7 @@ pub fn build_report(
         .iter()
         .map(|k| {
             let f = fields::field(k)
-                .ok_or_else(|| Error::Invalid(format!("未知的欄位: {k} (可用 `report --list-fields` 查看)")))?;
+                .ok_or_else(|| Error::Invalid(format!("未知的欄位： {k}（可用 `report --list-fields` 查看）")))?;
             Ok(Column { key: f.key, label: f.label, kind: f.kind, decimals: f.decimals })
         })
         .collect::<Result<Vec<_>>>()?;
@@ -189,14 +189,14 @@ pub fn build_report(
         filename_contains: spec.filename_contains.clone(),
     })?;
 
-    // 篩選用原始狀態;歸類只影響報告的呈現與統計
+    // 篩選用原始狀態；歸類只影響報告的呈現與統計
     if spec.unfinished_as_rnd {
         for j in jobs.iter_mut().filter(|j| j.status != "completed" && j.status != "in_progress") {
             j.status = fields::RND_STATUS.to_string();
         }
     }
 
-    // 縮圖跟著明細走:有「縮圖」欄才載入;相同 (設備, 檔名) 共用池裡同一張
+    // 縮圖跟著明細走：有「縮圖」欄才載入；相同（設備， 檔名）共用池裡同一張
     let (thumbnails, thumb_of) = if columns.iter().any(|c| c.key == "thumbnail") {
         collect_thumbnails(store, blobs, &jobs)?
     } else {
@@ -239,7 +239,7 @@ pub fn build_report(
         summary: {
             let mut s = summarize(&jobs);
             if spec.unfinished_as_rnd {
-                s.success_rate = None; // 未完成都算測試研發,成功率沒有意義
+                s.success_rate = None; // 未完成都算測試研發，成功率沒有意義
             }
             s
         },
@@ -275,7 +275,7 @@ fn summarize(jobs: &[JobFull]) -> Summary {
 
 type ThumbIndex = std::collections::HashMap<(i64, String), usize>;
 
-/// 讀取縮圖。回傳 (縮圖池, (設備, 檔名) → 池索引);沒有縮圖或檔案遺失的工作不在索引內。
+/// 讀取縮圖。回傳（縮圖池，（設備， 檔名）→ 池索引）；沒有縮圖或檔案遺失的工作不在索引內。
 fn collect_thumbnails(store: &Store, blobs: &BlobStore, jobs: &[JobFull]) -> Result<(Vec<Thumb>, ThumbIndex)> {
     let mut pool = Vec::new();
     let mut index = ThumbIndex::new();
@@ -286,7 +286,7 @@ fn collect_thumbnails(store: &Store, blobs: &BlobStore, jobs: &[JobFull]) -> Res
             continue;
         }
         let Some(rel) = store.thumb_path_for(j.device_id, &j.filename)? else { continue };
-        // 縮圖檔遺失 (被使用者手動刪除等) 不應讓整份報告失敗
+        // 縮圖檔遺失（被使用者手動刪除等）不應讓整份報告失敗
         let Ok(bytes) = std::fs::read(blobs.path_of(&rel)) else { continue };
         let mime = if rel.ends_with(".jpg") || rel.ends_with(".jpeg") { "image/jpeg" } else { "image/png" };
         index.insert(key, pool.len());
@@ -295,7 +295,7 @@ fn collect_thumbnails(store: &Store, blobs: &BlobStore, jobs: &[JobFull]) -> Res
     Ok((pool, index))
 }
 
-/// 依材料種類 (`filament_type`) 加總長度與重量;未標示的歸為「(未標示)」。
+/// 依材料種類 (`filament_type`) 加總長度與重量；未標示的歸為「（未標示）」。
 fn material_totals(jobs: &[JobFull]) -> Vec<MaterialTotal> {
     let mut by: std::collections::BTreeMap<String, MaterialTotal> = Default::default();
     for j in jobs {
@@ -303,7 +303,7 @@ fn material_totals(jobs: &[JobFull]) -> Vec<MaterialTotal> {
             .as_str()
             .map(str::trim)
             .filter(|s| !s.is_empty())
-            .unwrap_or("(未標示)")
+            .unwrap_or("（未標示）")
             .to_string();
         let e = by.entry(name.clone()).or_insert_with(|| MaterialTotal { name, ..Default::default() });
         e.jobs += 1;
@@ -378,7 +378,7 @@ mod tests {
         assert!(r.summary.success_rate.is_none());
         let col = r.columns.iter().position(|c| c.key == "status").unwrap();
         assert!(r.rows.iter().any(|row| row[col] == Cell::Text("測試研發".into())));
-        // 篩選仍用原始狀態:只選「取消」照樣找得到,再歸類
+        // 篩選仍用原始狀態：只選「取消」照樣找得到，再歸類
         let spec = ReportSpec { unfinished_as_rnd: true, statuses: vec!["cancelled".into()], ..Default::default() };
         assert_eq!(build_report(&fx.store, &fx.blobs, &spec, 0.0).unwrap().rows.len(), 1);
         // 預設關閉
@@ -396,7 +396,7 @@ mod tests {
         assert_eq!(all.summary.total_filament_m, 20.0);
         assert_eq!(all.summary.by_status[0], ("completed".into(), 2));
 
-        // 設備 + 時間區間 (from 含 / to 不含) + 狀態
+        // 設備 + 時間區間（from 含 / to 不含）+ 狀態
         let spec = ReportSpec { device_ids: vec![fx.a], from: Some(1000.0), to: Some(3000.0), ..Default::default() };
         assert_eq!(build_report(&fx.store, &fx.blobs, &spec, 0.0).unwrap().rows.len(), 2);
         let spec = ReportSpec { statuses: vec!["completed".into()], ..Default::default() };
@@ -454,7 +454,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let r = build_report(&store, &BlobStore::new(dir.path()), &ReportSpec::default(), 0.0).unwrap();
         let names: Vec<_> = r.materials.iter().map(|m| m.name.as_str()).collect();
-        assert_eq!(names, ["PETG", "PLA", "(未標示)"]); // 長度多到少
+        assert_eq!(names, ["PETG", "PLA", "（未標示）"]); // 長度多到少
         let pla = r.materials.iter().find(|m| m.name == "PLA").unwrap();
         assert_eq!((pla.jobs, pla.length_m, pla.weight_g), (2, 5.0, 15.5));
         let t = MaterialTotal::sum(&r.materials);
@@ -464,7 +464,7 @@ mod tests {
     #[test]
     fn thumbnails_deduped_and_spec_roundtrips_json() {
         let fx = fixture();
-        // 縮圖是明細表的一欄:cube.gcode 出現兩次,池裡只存一張,兩列都指向它
+        // 縮圖是明細表的一欄：cube.gcode 出現兩次，池裡只存一張，兩列都指向它
         let spec = ReportSpec { columns: vec!["thumbnail".into(), "filename".into()], ..Default::default() };
         let r = build_report(&fx.store, &fx.blobs, &spec, 0.0).unwrap();
         assert_eq!(r.thumbnails.len(), 1);

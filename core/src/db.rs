@@ -6,7 +6,7 @@ use crate::device::{Device, DevicePatch, NewDevice};
 use crate::error::{Error, Result};
 use crate::history::HistoryJob;
 
-/// 依序套用;`PRAGMA user_version` 記錄已套用到第幾個。只能往後新增,不可改舊檔。
+/// 依序套用；`PRAGMA user_version` 記錄已套用到第幾個。只能往後新增，不可改舊檔。
 const MIGRATIONS: &[&str] = &[
     include_str!("migrations/001_init.sql"),
     include_str!("migrations/002_files.sql"),
@@ -27,20 +27,20 @@ pub struct UpsertCounts {
     pub unchanged: usize,
 }
 
-/// 報告用的查詢條件;空集合代表不限。時間為 Unix 秒,`from` 含、`to` 不含。
+/// 報告用的查詢條件；空集合代表不限。時間為 Unix 秒，`from` 含、`to` 不含。
 #[derive(Debug, Clone, Default)]
 pub struct JobQuery {
     pub device_ids: Vec<i64>,
     pub from: Option<f64>,
     pub to: Option<f64>,
     pub statuses: Vec<String>,
-    /// 精確檔名 (GUI 勾選)。
+    /// 精確檔名（GUI 勾選）。
     pub filenames: Vec<String>,
-    /// 檔名包含的文字,不分大小寫;與 `filenames` 為「或」關係。
+    /// 檔名包含的文字，不分大小寫；與 `filenames` 為「或」關係。
     pub filename_contains: Option<String>,
 }
 
-/// 一筆完整的列印工作 (含來源設備與原始 JSON)。
+/// 一筆完整的列印工作（含來源設備與原始 JSON）。
 #[derive(Debug, Clone)]
 pub struct JobFull {
     pub device_id: i64,
@@ -96,7 +96,7 @@ pub struct JobStat {
     pub last_status: Option<String>,
 }
 
-/// 列表顯示用的列印工作摘要 (附設備名稱,標示資料來源)。
+/// 列表顯示用的列印工作摘要（附設備名稱，標示資料來源）。
 #[derive(Debug, Clone)]
 pub struct JobRow {
     pub device_name: String,
@@ -122,7 +122,7 @@ impl Store {
 
     fn init(mut conn: Connection) -> Result<Self> {
         conn.pragma_update(None, "foreign_keys", true)?;
-        // 同步 (背景執行緒) 與介面查詢會同時使用資料庫:WAL 讓讀寫互不阻擋,忙碌時等待而非直接報錯
+        // 同步（背景執行緒）與介面查詢會同時使用資料庫：WAL 讓讀寫互不阻擋，忙碌時等待而非直接報錯
         conn.pragma_update_and_check(None, "journal_mode", "WAL", |r| r.get::<_, String>(0))?;
         conn.busy_timeout(std::time::Duration::from_secs(10))?;
         migrate(&mut conn)?;
@@ -169,7 +169,7 @@ impl Store {
             .ok_or_else(|| Error::DeviceNotFound(id.to_string()))
     }
 
-    /// 以名稱 (不分大小寫) 查找,找不到再嘗試當作數字 id。
+    /// 以名稱（不分大小寫）查找，找不到再嘗試當作數字 id。
     pub fn find_device(&self, key: &str) -> Result<Device> {
         let key = key.trim();
         let by_name = self
@@ -219,8 +219,8 @@ impl Store {
         }
     }
 
-    /// 增量同步的起點:最早的「進行中」工作 (它之後還會變動),否則最新一筆的開始時間;
-    /// 都扣 1 秒當緩衝,重抓的資料由 upsert 去重。沒有紀錄時回傳 `None` (全量同步)。
+    /// 增量同步的起點：最早的「進行中」工作（它之後還會變動），否則最新一筆的開始時間；
+    /// 都扣 1 秒當緩衝，重抓的資料由 upsert 去重。沒有紀錄時回傳 `None`（全量同步）。
     pub fn sync_cursor(&self, device_id: i64) -> Result<Option<f64>> {
         let q = |sql: &str| -> Result<Option<f64>> {
             Ok(self
@@ -237,7 +237,7 @@ impl Store {
         Ok(t.map(|t| t - 1.0))
     }
 
-    /// 已存檔案的狀態 (指紋、中繼資料、縮圖與 G-code 是否已存),供增量同步判斷。
+    /// 已存檔案的狀態（指紋、中繼資料、縮圖與 G-code 是否已存），供增量同步判斷。
     pub fn file_state(&self, device_id: i64, path: &str) -> Result<Option<FileRecord>> {
         let row = self
             .conn
@@ -269,7 +269,7 @@ impl Store {
         }
     }
 
-    /// 寫入或更新檔案紀錄;`thumb_path` / `gcode_path` 以傳入值為準 (呼叫端負責保留舊值)。
+    /// 寫入或更新檔案紀錄；`thumb_path` / `gcode_path` 以傳入值為準（呼叫端負責保留舊值）。
     pub fn upsert_file(&self, device_id: i64, f: &FileRecord) -> Result<()> {
         self.conn.execute(
             "INSERT INTO files (device_id, path, size, modified, metadata_json, thumb_path, gcode_path)
@@ -314,7 +314,7 @@ impl Store {
         Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
     }
 
-    /// 每台設備的資料量與最近同步時間,供設備頁顯示。
+    /// 每台設備的資料量與最近同步時間，供設備頁顯示。
     pub fn device_overview(&self) -> Result<Vec<DeviceOverview>> {
         let mut stmt = self.conn.prepare(
             "SELECT d.id,
@@ -337,7 +337,7 @@ impl Store {
         Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
     }
 
-    /// 某設備已同步檔案的 Moonraker 中繼資料,以路徑為鍵。
+    /// 某設備已同步檔案的 Moonraker 中繼資料，以路徑為鍵。
     pub fn file_metadata_map(&self, device_id: i64) -> Result<std::collections::HashMap<String, serde_json::Value>> {
         let mut stmt = self
             .conn
@@ -351,7 +351,7 @@ impl Store {
         Ok(out)
     }
 
-    /// 某設備每個檔名的列印統計 (來自已同步的列印歷史),以檔名為鍵。
+    /// 某設備每個檔名的列印統計（來自已同步的列印歷史），以檔名為鍵。
     pub fn job_stats_by_filename(&self, device_id: i64) -> Result<std::collections::HashMap<String, JobStat>> {
         let mut stmt = self.conn.prepare(
             "SELECT filename, COUNT(*), SUM(status = 'completed'), MAX(start_time),
@@ -374,7 +374,7 @@ impl Store {
         Ok(rows.collect::<rusqlite::Result<_>>()?)
     }
 
-    /// 以 (device_id, remote_uid) 去重寫入,整批同一個交易。內容沒變的不重寫。
+    /// 以 (device_id, remote_uid) 去重寫入，整批同一個交易。內容沒變的不重寫。
     pub fn upsert_jobs(&self, device_id: i64, jobs: &[HistoryJob]) -> Result<UpsertCounts> {
         let tx = self.conn.unchecked_transaction()?;
         let mut counts = UpsertCounts::default();
@@ -425,7 +425,7 @@ impl Store {
         Ok(counts)
     }
 
-    /// 依報告條件查詢列印工作 (開始時間由舊到新),附完整原始 JSON。
+    /// 依報告條件查詢列印工作（開始時間由舊到新），附完整原始 JSON。
     pub fn query_jobs(&self, q: &JobQuery) -> Result<Vec<JobFull>> {
         use rusqlite::types::Value as Sql;
         let mut sql = String::from(
@@ -494,7 +494,7 @@ impl Store {
         Ok(out)
     }
 
-    /// 列印紀錄中出現過的檔名 (去重、排序),可限定設備;供報告的「勾選檔案」使用。
+    /// 列印紀錄中出現過的檔名（去重、排序），可限定設備；供報告的「勾選檔案」使用。
     pub fn list_job_filenames(&self, device_ids: &[i64]) -> Result<Vec<String>> {
         let mut sql = String::from("SELECT DISTINCT filename FROM jobs");
         if !device_ids.is_empty() {
@@ -506,14 +506,14 @@ impl Store {
         Ok(rows.collect::<rusqlite::Result<Vec<String>>>()?)
     }
 
-    /// 列印紀錄中出現過的狀態 (去重、排序)。
+    /// 列印紀錄中出現過的狀態（去重、排序）。
     pub fn list_job_statuses(&self) -> Result<Vec<String>> {
         let mut stmt = self.conn.prepare("SELECT DISTINCT status FROM jobs ORDER BY status")?;
         let rows = stmt.query_map([], |r| r.get(0))?;
         Ok(rows.collect::<rusqlite::Result<Vec<String>>>()?)
     }
 
-    /// 某設備上某檔名的縮圖相對路徑 (若已同步)。
+    /// 某設備上某檔名的縮圖相對路徑（若已同步）。
     pub fn thumb_path_for(&self, device_id: i64, filename: &str) -> Result<Option<String>> {
         Ok(self
             .conn
@@ -526,7 +526,7 @@ impl Store {
             .flatten())
     }
 
-    /// 最近的列印工作 (新到舊),可限定單一設備。
+    /// 最近的列印工作（新到舊），可限定單一設備。
     pub fn list_jobs(&self, device_id: Option<i64>, limit: usize) -> Result<Vec<JobRow>> {
         let mut stmt = self.conn.prepare(
             "SELECT d.name, j.remote_uid, j.filename, j.status, j.start_time,
@@ -550,7 +550,7 @@ impl Store {
         Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
     }
 
-    /// 已有列印紀錄的設備不可刪除,避免分析資料失去來源。
+    /// 已有列印紀錄的設備不可刪除，避免分析資料失去來源。
     pub fn remove_device(&self, id: i64) -> Result<()> {
         let device = self.get_device(id)?;
         let jobs: i64 = self.conn.query_row(
@@ -725,7 +725,7 @@ mod tests {
         let c = s.upsert_jobs(d.id, &first).unwrap();
         assert_eq!((c.inserted, c.updated, c.unchanged), (0, 0, 2));
 
-        // 進行中的工作:游標回退到它的開始時間,之後狀態變化會被更新
+        // 進行中的工作：游標回退到它的開始時間，之後狀態變化會被更新
         s.upsert_jobs(d.id, &[make_job("3", 3000.0, "in_progress")]).unwrap();
         assert_eq!(s.sync_cursor(d.id).unwrap(), Some(2999.0));
         let c = s.upsert_jobs(d.id, &[make_job("3", 3000.0, "completed")]).unwrap();

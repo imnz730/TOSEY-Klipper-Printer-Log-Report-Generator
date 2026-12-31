@@ -4,19 +4,19 @@ use directories::ProjectDirs;
 
 use crate::error::{Error, Result};
 
-/// 本機資料根目錄:`extractor.db` 與 `blobs/` (G-code、縮圖) 都放這裡。
+/// 本機資料根目錄：`extractor.db` 與 `blobs/`（G-code、縮圖）都放這裡。
 #[derive(Debug, Clone)]
 pub struct DataDir {
     root: PathBuf,
 }
 
 impl DataDir {
-    /// 決定資料目錄,優先順序:
+    /// 決定資料目錄，優先順序：
     /// 1. `override_dir` (CLI `--data-dir`)
     /// 2. 環境變數 `KLIPPER_EXTRACT_DATA_DIR`
-    /// 3. **exe 所在資料夾的 `data\`** (隨身版,整個資料夾可直接複製備份)
+    /// 3. **exe 所在資料夾的 `data\`**（隨身版，整個資料夾可直接複製備份）
     /// 4. 退而求其次 `%APPDATA%\TOSEY\KlipperExtractor\data`:exe 資料夾不能寫入
-    ///    (例如裝在 Program Files)。
+    ///（例如裝在 Program Files）。
     pub fn resolve(override_dir: Option<&Path>) -> Result<Self> {
         let root = match (override_dir, std::env::var_os("KLIPPER_EXTRACT_DATA_DIR")) {
             (Some(p), _) => p.to_path_buf(),
@@ -33,11 +33,11 @@ impl DataDir {
             .ok()
             .and_then(|p| p.parent().map(|d| d.join("data")));
         let root = Self::pick_root(portable.clone(), appdata.clone(), dir_is_writable)?;
-        // 舊版預設在 %APPDATA%:第一次改用 exe 資料夾時,把舊資料「複製」過來 (不刪除舊的)。
-        // 複製失敗就繼續用舊位置,不讓使用者看到空資料庫。
+        // 舊版預設在 %APPDATA%：第一次改用 exe 資料夾時，把舊資料「複製」過來（不刪除舊的）。
+        // 複製失敗就繼續用舊位置，不讓使用者看到空資料庫。
         if let (Some(p), Some(a)) = (portable, appdata) {
             if root == p && !p.join("extractor.db").exists() && a.join("extractor.db").exists() {
-                // 先複製 blobs,最後才複製資料庫檔:中途失敗時不會留下「有 db 卻缺縮圖」的半成品
+                // 先複製 blobs，最後才複製資料庫檔：中途失敗時不會留下「有 db 卻缺縮圖」的半成品
                 if copy_legacy(&a, &p).is_err() {
                     let _ = std::fs::remove_file(p.join("extractor.db"));
                     return Ok(a);
@@ -47,7 +47,7 @@ impl DataDir {
         Ok(root)
     }
 
-    /// 純邏輯,方便測試:`writable` 判斷目錄 (或其可建立性) 是否可寫。
+    /// 純邏輯，方便測試：`writable` 判斷目錄（或其可建立性）是否可寫。
     fn pick_root(
         portable: Option<PathBuf>,
         appdata: Option<PathBuf>,
@@ -77,7 +77,7 @@ impl DataDir {
     }
 }
 
-/// 把舊資料目錄複製到新位置:子資料夾先,`extractor.db*` 最後。
+/// 把舊資料目錄複製到新位置：子資料夾先，`extractor.db*` 最後。
 fn copy_legacy(from: &Path, to: &Path) -> std::io::Result<()> {
     fn copy_tree(from: &Path, to: &Path) -> std::io::Result<()> {
         std::fs::create_dir_all(to)?;
@@ -104,7 +104,7 @@ fn copy_legacy(from: &Path, to: &Path) -> std::io::Result<()> {
     Ok(())
 }
 
-/// 試著建立目錄並寫入一個暫存檔,確認真的可寫。
+/// 試著建立目錄並寫入一個暫存檔，確認真的可寫。
 fn dir_is_writable(dir: &Path) -> bool {
     if std::fs::create_dir_all(dir).is_err() {
         return false;

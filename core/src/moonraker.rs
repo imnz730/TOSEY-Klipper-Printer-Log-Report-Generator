@@ -7,24 +7,24 @@ use crate::device::Device;
 use crate::error::{Error, Result};
 use crate::history::{HistoryJob, HistoryPage};
 
-/// Pi 4B 效能有限:預設小分頁、每次請求間隔 250 ms。
+/// Pi 4B 效能有限：預設小分頁、每次請求間隔 250 ms。
 pub const DEFAULT_PAGE_SIZE: u32 = 50;
 pub const DEFAULT_MIN_INTERVAL: Duration = Duration::from_millis(250);
 
-/// 歷史資料來源。真實實作是 [`MoonrakerClient`],測試可換成假資料。
+/// 歷史資料來源。真實實作是 [`MoonrakerClient`]，測試可換成假資料。
 #[allow(async_fn_in_trait)]
 pub trait HistorySource {
-    /// 依開始時間遞增排序,回傳 `since` 之後、從第 `start` 筆起最多 `limit` 筆。
+    /// 依開始時間遞增排序，回傳 `since` 之後、從第 `start` 筆起最多 `limit` 筆。
     async fn history_page(&self, since: Option<f64>, start: u32, limit: u32)
         -> Result<HistoryPage>;
 
-    /// 設備上 history 的總筆數,僅供進度顯示;取不到就回 `None`。
+    /// 設備上 history 的總筆數，僅供進度顯示；取不到就回 `None`。
     async fn history_total(&self) -> Result<Option<u64>> {
         Ok(None)
     }
 }
 
-/// 設備上的 G-code 檔案 (來自 `/server/files/list`)。
+/// 設備上的 G-code 檔案（來自 `/server/files/list`）。
 #[derive(Debug, Clone, PartialEq)]
 pub struct RemoteFile {
     pub path: String,
@@ -32,16 +32,16 @@ pub struct RemoteFile {
     pub modified: f64,
 }
 
-/// 檔案來源:列表、中繼資料、下載。真實實作是 [`MoonrakerClient`]。
+/// 檔案來源：列表、中繼資料、下載。真實實作是 [`MoonrakerClient`]。
 #[allow(async_fn_in_trait)]
 pub trait FileSource {
     async fn is_printing(&self) -> Result<bool>;
     async fn list_files(&self) -> Result<Vec<RemoteFile>>;
     async fn file_metadata(&self, path: &str) -> Result<Value>;
-    /// 下載 gcodes 根目錄下的小檔 (縮圖) 到記憶體;超過 `max_bytes` 就放棄。
+    /// 下載 gcodes 根目錄下的小檔（縮圖）到記憶體；超過 `max_bytes` 就放棄。
     async fn download(&self, path: &str, max_bytes: u64) -> Result<Vec<u8>>;
-    /// 串流下載大檔 (G-code) 到 `dest`,邊寫邊算 SHA-256,不整檔載入記憶體。
-    /// `on_progress(已下載 bytes, 總 bytes)` 約每 100 ms 呼叫一次。
+    /// 串流下載大檔 (G-code) 到 `dest`，邊寫邊算 SHA-256，不整檔載入記憶體。
+    /// `on_progress（已下載 bytes, 總 bytes）` 約每 100 ms 呼叫一次。
     async fn download_to(
         &self,
         path: &str,
@@ -61,9 +61,9 @@ pub const DEFAULT_MAX_BYTES_PER_SEC: u64 = 2 * 1024 * 1024;
 #[derive(Debug, Clone)]
 pub struct ClientOptions {
     pub api_key: Option<String>,
-    /// 相鄰兩次請求的最短間隔,用來限速以減輕印表機主機負擔。
+    /// 相鄰兩次請求的最短間隔，用來限速以減輕印表機主機負擔。
     pub min_interval: Duration,
-    /// 下載速率上限 (bytes/秒);`None` 為不限。
+    /// 下載速率上限（bytes/秒）；`None` 為不限。
     pub max_bytes_per_sec: Option<u64>,
 }
 
@@ -77,8 +77,8 @@ impl Default for ClientOptions {
     }
 }
 
-/// 唯讀的 Moonraker HTTP client:只發 GET,不控制機器;
-/// 請求一律依序進行 (呼叫端逐一 await),並強制最短間隔。
+/// 唯讀的 Moonraker HTTP client：只發 GET，不控制機器；
+/// 請求一律依序進行（呼叫端逐一 await），並強制最短間隔。
 pub struct MoonrakerClient {
     http: reqwest::Client,
     base: String,
@@ -117,7 +117,7 @@ impl MoonrakerClient {
         Self::new(&device.host, device.moonraker_port, opts)
     }
 
-    /// 預約下一個請求時段,必要時等待,確保與前一個請求至少相隔 `min_interval`。
+    /// 預約下一個請求時段，必要時等待，確保與前一個請求至少相隔 `min_interval`。
     async fn throttle(&self) {
         let wait = {
             let mut last = self.last_request.lock().unwrap();
@@ -141,7 +141,7 @@ impl MoonrakerClient {
         }
     }
 
-    /// 組出 `/server/files/gcodes/<path>`,各段自動做百分比編碼 (檔名可含空白、中文)。
+    /// 組出 `/server/files/gcodes/<path>`，各段自動做百分比編碼（檔名可含空白、中文）。
     fn gcode_url(&self, path: &str) -> Result<reqwest::Url> {
         let mut url = reqwest::Url::parse(&self.base)
             .map_err(|e| Error::Moonraker(format!("無效的位址 {}: {e}", self.base)))?;
@@ -155,7 +155,7 @@ impl MoonrakerClient {
     async fn get(&self, path: &str, query: &[(&str, String)]) -> Result<Value> {
         self.throttle().await;
         let url = reqwest::Url::parse(&format!("{}{path}", self.base))
-            .map_err(|e| Error::Moonraker(format!("無效的位址: {e}")))?;
+            .map_err(|e| Error::Moonraker(format!("無效的位址： {e}")))?;
         let req = self.request(url).query(query);
         let mut body: Value = req.send().await?.error_for_status()?.json().await?;
         body.get_mut("result")
@@ -164,7 +164,7 @@ impl MoonrakerClient {
     }
 
     /// 測試連線並取得版本資訊。
-    /// 目前的列印狀態 (`print_stats.state`:standby / printing / paused / complete / cancelled / error),唯讀。
+    /// 目前的列印狀態 (`print_stats.state`:standby / printing / paused / complete / cancelled / error)，唯讀。
     pub async fn print_state(&self) -> Result<String> {
         let r = self
             .get("/printer/objects/query", &[("print_stats", String::new())])
@@ -223,7 +223,7 @@ impl FileSource for MoonrakerClient {
         let mut out = Vec::with_capacity(items.len());
         for it in items {
             let Some(path) = it["path"].as_str() else { continue };
-            // 只收 G-code,略過縮圖等附屬檔案
+            // 只收 G-code，略過縮圖等附屬檔案
             let lower = path.to_ascii_lowercase();
             let is_gcode = [".gcode", ".gco", ".g"].iter().any(|e| lower.ends_with(e));
             if !is_gcode || lower.split('/').any(|seg| seg.starts_with(".thumbs")) {
@@ -308,7 +308,7 @@ impl FileSource for MoonrakerClient {
 }
 
 impl MoonrakerClient {
-    /// 速率限制:已收 `written` bytes 理應花的時間 > 實際耗時,就睡到差額補齊。
+    /// 速率限制：已收 `written` bytes 理應花的時間 > 實際耗時，就睡到差額補齊。
     async fn pace(&self, written: u64, started: Instant) {
         if let Some(rate) = self.opts.max_bytes_per_sec.filter(|r| *r > 0) {
             let should = Duration::from_secs_f64(written as f64 / rate as f64);
@@ -319,8 +319,8 @@ impl MoonrakerClient {
     }
 }
 
-/// 取回 `since` 之後的所有 history,逐頁抓到不足一頁為止。
-/// 每抓完一頁呼叫 `on_page(累計筆數)`。
+/// 取回 `since` 之後的所有 history，逐頁抓到不足一頁為止。
+/// 每抓完一頁呼叫 `on_page（累計筆數）`。
 pub async fn fetch_history<S: HistorySource>(
     source: &S,
     since: Option<f64>,

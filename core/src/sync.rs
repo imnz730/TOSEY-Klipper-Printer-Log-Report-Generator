@@ -9,7 +9,7 @@ use crate::moonraker::{fetch_history, FileSource, HistorySource, RemoteFile};
 pub enum SyncEvent {
     /// 決定好同步範圍。`since` 為 `None` 代表首次全量同步。
     Started { device: String, since: Option<f64> },
-    /// 已從印表機取得的筆數;`total` 為印表機資料庫總筆數 (僅供參考)。
+    /// 已從印表機取得的筆數；`total` 為印表機資料庫總筆數（僅供參考）。
     Fetched { fetched: usize, total: Option<u64> },
     /// 正在寫入本機資料庫。
     Saving { jobs: usize },
@@ -37,8 +37,8 @@ impl Default for SyncOptions {
 
 /// 增量同步單一設備的 history。請求限速由 `source` (MoonrakerClient) 負責。
 ///
-/// 注意:回傳的 future 持有 `&Store` (rusqlite 連線非 `Sync`),
-/// 因此不能直接丟給 `tokio::spawn`;在 `block_on` 或 `LocalSet` 中執行即可。
+/// 注意：回傳的 future 持有 `&Store`（rusqlite 連線非 `Sync`），
+/// 因此不能直接丟給 `tokio::spawn`；在 `block_on` 或 `LocalSet` 中執行即可。
 pub async fn sync_device<S: HistorySource>(
     store: &Store,
     device: &Device,
@@ -52,7 +52,7 @@ pub async fn sync_device<S: HistorySource>(
         since,
     });
 
-    // 總筆數只在首次全量同步時有參考價值;取不到就不顯示分母,不影響同步。
+    // 總筆數只在首次全量同步時有參考價值；取不到就不顯示分母，不影響同步。
     let total = if since.is_none() {
         source.history_total().await.ok().flatten()
     } else {
@@ -74,9 +74,9 @@ pub async fn sync_device<S: HistorySource>(
     Ok(report)
 }
 
-// ───────────────── 檔案 (中繼資料 + 縮圖 + 選用的 G-code 本體) ─────────────────
+// ───────────────── 檔案（中繼資料 + 縮圖 + 選用的 G-code 本體）─────────────────
 
-/// 縮圖大小上限,避免異常檔案吃掉頻寬。
+/// 縮圖大小上限，避免異常檔案吃掉頻寬。
 const MAX_THUMB_BYTES: u64 = 2 * 1024 * 1024;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -89,9 +89,9 @@ pub enum FileStage {
 #[derive(Debug, Clone)]
 pub enum FileSyncEvent {
     Started { device: String },
-    /// 設備上共 `total` 個 G-code,符合勾選條件 `selected` 個,其中 `to_process` 個需要處理。
+    /// 設備上共 `total` 個 G-code，符合勾選條件 `selected` 個，其中 `to_process` 個需要處理。
     Listed { total: usize, selected: usize, to_process: usize },
-    /// 正在處理第 `index`/`total` 個 (只計需要處理的)。
+    /// 正在處理第 `index`/`total` 個（只計需要處理的）。
     Working { index: usize, total: usize, path: String, stage: FileStage },
     /// G-code 下載中的位元組進度。
     Bytes { path: String, done: u64, total: Option<u64> },
@@ -115,9 +115,9 @@ pub struct FileSyncReport {
 /// 使用者勾選的檔案範圍。全空代表全部。
 #[derive(Debug, Clone, Default)]
 pub struct FileFilter {
-    /// 精確路徑 (GUI 勾選)。
+    /// 精確路徑（GUI 勾選）。
     pub paths: Vec<String>,
-    /// 路徑包含的文字,不分大小寫 (CLI 方便用)。
+    /// 路徑包含的文字，不分大小寫（CLI 方便用）。
     pub contains: Option<String>,
 }
 
@@ -138,9 +138,9 @@ impl FileFilter {
 pub struct FileSyncOptions {
     /// 即使正在列印也照常同步。
     pub force: bool,
-    /// 下載縮圖 (預設開)。
+    /// 下載縮圖（預設開）。
     pub thumbnails: bool,
-    /// 連同 G-code 本體一起下載 (**預設關**,使用者需明確勾選)。
+    /// 連同 G-code 本體一起下載（**預設關**，使用者需明確勾選）。
     pub gcode: bool,
     pub filter: FileFilter,
 }
@@ -156,9 +156,9 @@ impl Default for FileSyncOptions {
     }
 }
 
-/// 同步 G-code 清單、中繼資料與縮圖;勾選 `gcode` 時再連同本體下載。
-/// 一次處理一個檔案、一個請求;只處理新增、變動、或「剛勾選但尚未取得」的項目。
-/// 預設在列印中直接中止,因為 Moonraker 首次解析中繼資料與讀取大檔都會增加主機負擔。
+/// 同步 G-code 清單、中繼資料與縮圖；勾選 `gcode` 時再連同本體下載。
+/// 一次處理一個檔案、一個請求；只處理新增、變動、或「剛勾選但尚未取得」的項目。
+/// 預設在列印中直接中止，因為 Moonraker 首次解析中繼資料與讀取大檔都會增加主機負擔。
 pub async fn sync_files<S: FileSource>(
     store: &Store,
     device: &Device,
@@ -228,7 +228,7 @@ pub async fn sync_files<S: FileSource>(
             on_event(FileSyncEvent::Failed { path: f.path.clone(), error });
         };
 
-        // 沒變動就沿用已存的資料;有變動則舊的縮圖與 G-code 都視為過期。
+        // 沒變動就沿用已存的資料；有變動則舊的縮圖與 G-code 都視為過期。
         let (mut metadata, mut thumb_path, mut gcode_path) = match (&t.state, t.changed) {
             (Some(s), false) => (s.metadata.clone(), s.thumb_path.clone(), s.gcode_path.clone()),
             _ => (serde_json::Value::Null, None, None),
@@ -287,7 +287,7 @@ pub async fn sync_files<S: FileSource>(
                     fail(
                         on_event,
                         &mut report,
-                        format!("大小不符 (收到 {} bytes,預期 {};檔案可能在同步期間被修改)", info.size, f.size),
+                        format!("大小不符（收到 {} bytes，預期 {}；檔案可能在同步期間被修改）", info.size, f.size),
                     );
                 }
                 Err(e) => {
@@ -314,7 +314,7 @@ pub async fn sync_files<S: FileSource>(
     Ok(report)
 }
 
-/// 從 metadata 的 `thumbnails` 挑解析度最大的,回傳相對於 G-code 所在目錄的路徑。
+/// 從 metadata 的 `thumbnails` 挑解析度最大的，回傳相對於 G-code 所在目錄的路徑。
 fn largest_thumbnail(metadata: &serde_json::Value) -> Option<String> {
     metadata["thumbnails"]
         .as_array()?
@@ -328,8 +328,8 @@ fn largest_thumbnail(metadata: &serde_json::Value) -> Option<String> {
         .map(|(_, rel)| rel.to_string())
 }
 
-/// 清單預覽用的縮圖:挑「寬度 ≥ `min_width` 的最小一張」(省下 Pi 的傳輸量),都不夠大就用最大的。
-/// 回傳 (gcodes 根目錄下的完整相對路徑, 副檔名)。
+/// 清單預覽用的縮圖：挑「寬度 ≥ `min_width` 的最小一張」（省下 Pi 的傳輸量），都不夠大就用最大的。
+/// 回傳（gcodes 根目錄下的完整相對路徑， 副檔名）。
 pub fn preview_thumbnail(gcode_path: &str, metadata: &serde_json::Value, min_width: u64) -> Option<(String, String)> {
     let list = metadata["thumbnails"].as_array()?;
     let candidates = list.iter().filter_map(|t| {
@@ -344,7 +344,7 @@ pub fn preview_thumbnail(gcode_path: &str, metadata: &serde_json::Value, min_wid
     Some((join_dir(gcode_path, pick.2), ext_of(pick.2).to_string()))
 }
 
-/// 縮圖路徑是相對於 G-code 所在目錄,組成 gcodes 根目錄下的完整相對路徑。
+/// 縮圖路徑是相對於 G-code 所在目錄，組成 gcodes 根目錄下的完整相對路徑。
 fn join_dir(gcode_path: &str, rel: &str) -> String {
     match gcode_path.rsplit_once('/') {
         Some((dir, _)) => format!("{dir}/{rel}"),
@@ -398,12 +398,12 @@ mod tests {
             .count();
         assert_eq!(fetched_events, 3); // 50 + 50 + 20
 
-        // 第二次:只重抓游標之後 (最後一筆),其餘不重複
+        // 第二次：只重抓游標之後（最後一筆），其餘不重複
         src.jobs.push(make_job("fff", 1_700_000_000.0 + 120.0 * 100.0, "completed"));
         let r = sync_device(&store, &dev, &src, SyncOptions::default(), &mut |_| {})
             .await
             .unwrap();
-        assert_eq!(r.fetched, 2); // 最後一筆舊資料 (緩衝內) + 新的一筆
+        assert_eq!(r.fetched, 2); // 最後一筆舊資料（緩衝內）+ 新的一筆
         assert_eq!((r.counts.inserted, r.counts.unchanged), (1, 1));
         assert_eq!(store.list_jobs(None, 1000).unwrap().len(), 121);
     }
@@ -421,7 +421,7 @@ mod tests {
         printing: bool,
         files: RefCell<Vec<RemoteFile>>,
         calls: RefCell<Vec<String>>,
-        /// 讓 G-code 下載回傳錯誤大小,模擬同步期間檔案被改動。
+        /// 讓 G-code 下載回傳錯誤大小，模擬同步期間檔案被改動。
         wrong_size: bool,
     }
 
@@ -511,7 +511,7 @@ mod tests {
         );
         assert!(events.iter().any(|e| matches!(e, FileSyncEvent::Failed { path, .. } if path == "bad.gcode")));
 
-        // 選最大的縮圖,且路徑相對於 G-code 所在目錄;預設完全不碰 G-code 本體
+        // 選最大的縮圖，且路徑相對於 G-code 所在目錄；預設完全不碰 G-code 本體
         let calls = src.calls();
         assert!(calls.contains(&"dl .thumbs/big-300x300.png".to_string()));
         assert!(calls.contains(&"dl sub/.thumbs/big-300x300.png".to_string()));
@@ -520,7 +520,7 @@ mod tests {
         assert_eq!(rows.len(), 2);
         assert!(rows.iter().all(|r| r.thumb_path.is_some() && r.gcode_path.is_none()));
 
-        // 第二次:成功的不重抓,只重試失敗的那個
+        // 第二次：成功的不重抓，只重試失敗的那個
         src.calls.borrow_mut().clear();
         let r = run(&e, &src, &FileSyncOptions::default()).await.unwrap();
         assert_eq!((r.to_process, r.synced, r.failed), (1, 0, 1));
@@ -541,7 +541,7 @@ mod tests {
         run(&e, &src, &FileSyncOptions::default()).await.unwrap();
         src.calls.borrow_mut().clear();
 
-        // 事後才勾選 G-code,且只勾 sub/b.gcode:不重抓中繼資料與縮圖,只下載該檔
+        // 事後才勾選 G-code，且只勾 sub/b.gcode：不重抓中繼資料與縮圖，只下載該檔
         let opts = FileSyncOptions {
             gcode: true,
             filter: FileFilter { paths: vec!["sub/b.gcode".into()], contains: None },
@@ -557,13 +557,13 @@ mod tests {
         assert!(rows.iter().filter(|r| r.gcode_path.is_some()).count() == 1);
         assert!(b.thumb_path.is_some()); // 縮圖保留
 
-        // 再跑一次:已下載的不重複下載
+        // 再跑一次：已下載的不重複下載
         src.calls.borrow_mut().clear();
         let r = run(&e, &src, &opts).await.unwrap();
         assert_eq!(r.to_process, 0);
         assert!(src.calls().is_empty());
 
-        // 文字篩選 (不分大小寫):a.gcode 補下載,不會動到 sub/b.gcode
+        // 文字篩選（不分大小寫）：a.gcode 補下載，不會動到 sub/b.gcode
         let opts = FileSyncOptions {
             gcode: true,
             filter: FileFilter { paths: vec![], contains: Some("A.GCODE".into()) },
@@ -596,7 +596,7 @@ mod tests {
         assert_eq!((r.gcodes, r.failed), (0, 1));
         assert!(failures[0].contains("大小不符"));
         let row = &e.store.list_files(None, 10).unwrap()[0];
-        assert!(row.gcode_path.is_none()); // 中繼資料仍保存,G-code 留待下次重試
+        assert!(row.gcode_path.is_none()); // 中繼資料仍保存，G-code 留待下次重試
         let leftovers = std::fs::read_dir(e.blobs.root().join("tmp")).map(|d| d.count()).unwrap_or(0);
         assert_eq!(leftovers, 0);
     }
