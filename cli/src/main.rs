@@ -168,10 +168,13 @@ struct ReportArgs {
     /// 只含檔名包含此文字者 (不分大小寫)
     #[arg(long = "match")]
     contains: Option<String>,
+    /// 把所有未完成的列印結果 (取消、錯誤、中斷…) 歸類為「測試研發」,且不計成功率
+    #[arg(long)]
+    unfinished_as_rnd: bool,
     /// 欄位 key,逗號分隔,順序即顯示順序 (見 --list-fields)
     #[arg(long, value_delimiter = ',')]
     columns: Vec<String>,
-    /// 章節,逗號分隔:summary, status, table (縮圖請用 --columns 加入 thumbnail 欄;thumbnails 為舊版相容寫法)
+    /// 章節,逗號分隔:summary, status, materials, table (縮圖請用 --columns 加入 thumbnail 欄;thumbnails 為舊版相容寫法)
     #[arg(long, value_delimiter = ',')]
     sections: Vec<String>,
 }
@@ -378,6 +381,9 @@ fn run_report(data: &DataDir, a: ReportArgs) -> Result<()> {
     if a.contains.is_some() {
         spec.filename_contains = a.contains;
     }
+    if a.unfinished_as_rnd {
+        spec.unfinished_as_rnd = true;
+    }
     if !a.columns.is_empty() {
         spec.columns = a.columns;
     }
@@ -388,9 +394,10 @@ fn run_report(data: &DataDir, a: ReportArgs) -> Result<()> {
             .map(|s| match s.as_str() {
                 "summary" => Ok(Section::Summary),
                 "status" => Ok(Section::StatusBreakdown),
+                "materials" => Ok(Section::Materials),
                 "thumbnails" => Ok(Section::Thumbnails),
                 "table" => Ok(Section::JobsTable),
-                other => anyhow::bail!("未知的章節: {other} (可用: summary, status, thumbnails, table)"),
+                other => anyhow::bail!("未知的章節: {other} (可用: summary, status, materials, table, thumbnails)"),
             })
             .collect::<Result<_>>()?;
     }

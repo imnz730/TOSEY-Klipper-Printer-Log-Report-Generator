@@ -407,8 +407,8 @@ details.acc > .acc-body { padding: 2px 16px 16px; display: flex; flex-direction:
 .gstep { display: grid; gap: 22px; padding: 24px; scroll-margin-top: 8px; }
 .gblock { padding: 22px 24px; scroll-margin-top: 8px; }
 .gblock h2, .gtext h2 { font-size: 18px; font-weight: 650; display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
-.num { flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: #fff; display: grid; place-items: center; font-size: 14px; font-weight: 700; }
-.num.pre { background: var(--info-soft); color: var(--info); }
+.stepno { flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: #fff; display: grid; place-items: center; font-size: 14px; font-weight: 700; }
+.stepno.pre { background: var(--info-soft); color: var(--info); }
 .lead { color: var(--text-2); font-size: 14px; line-height: 1.7; margin-bottom: 12px; }
 .gtext code, .faq code, .legend code { font-family: var(--mono); font-size: 12px; background: var(--surface-2); border: 1px solid var(--line); padding: 0 5px; border-radius: 4px; }
 .checks { list-style: none; margin: 0 0 4px; padding: 0; display: grid; gap: 8px; }

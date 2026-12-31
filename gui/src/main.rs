@@ -173,6 +173,7 @@ fn catalog() -> Catalog {
         sections: vec![
             ("summary", "摘要"),
             ("status_breakdown", "狀態分布"),
+            ("materials", "材料消耗統計"),
             ("jobs_table", "列印明細"),
         ],
     }

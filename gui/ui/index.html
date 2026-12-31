@@ -109,7 +109,7 @@
               <!-- ───── 開始之前 ───── -->
               <article class="card gstep" id="g0">
                 <div class="gtext">
-                  <h2><span class="num pre"><svg class="i"><use href="#i-info"/></svg></span>開始之前</h2>
+                  <h2><span class="stepno pre"><svg class="i"><use href="#i-info"/></svg></span>開始之前</h2>
                   <p class="lead">這個 app 會從 V-Core (Klipper / Moonraker) 機台把列印紀錄抓回你的電腦,再整理成報告。先確認下面四件事:</p>
                   <ul class="checks">
                     <li><b>電腦與機台在同一個網路</b>能在瀏覽器打開機台的 Mainsail 畫面就代表通了。</li>
@@ -137,7 +137,7 @@
               <!-- ───── 1 新增設備 ───── -->
               <article class="card gstep" id="g1">
                 <div class="gtext">
-                  <h2><span class="num">1</span>新增設備</h2>
+                  <h2><span class="stepno">1</span>新增設備</h2>
                   <p class="lead">先告訴 app 要連哪台機台。到左側「<b>設備</b>」→ 右上角「<b>新增設備</b>」,右邊會滑出表單。</p>
                   <ol class="legend">
                     <li><i class="pin s">1</i><div><b>顯示名稱</b>報告上會用這個名字標示資料來源,建議用客戶 + 機台編號,例如「客戶A-1號機」。之後隨時可以改名,歷史資料不受影響。</div></li>
@@ -184,7 +184,7 @@
               <!-- ───── 2 同步資料 ───── -->
               <article class="card gstep" id="g2">
                 <div class="gtext">
-                  <h2><span class="num">2</span>同步資料</h2>
+                  <h2><span class="stepno">2</span>同步資料</h2>
                   <p class="lead">報告用的資料來自本機,所以要先「同步」把機台上的紀錄抓回來。到左側「<b>同步</b>」。<b>第一次同步,直接按「開始同步」就好</b>,預設會抓列印歷史、檔案清單與縮圖。</p>
                   <ol class="legend">
                     <li><i class="pin s">1</i><div><b>選設備</b>右上角下拉選機台,下方立刻列出機台上的 G-code 檔案 (只讀取清單,不會下載)。</div></li>
@@ -245,7 +245,7 @@
               <!-- ───── 3 設定資料範圍 ───── -->
               <article class="card gstep" id="g3">
                 <div class="gtext">
-                  <h2><span class="num">3</span>設定報告的資料範圍</h2>
+                  <h2><span class="stepno">3</span>設定報告的資料範圍</h2>
                   <p class="lead">到左側「<b>報告</b>」。左邊是設定面板、右邊是即時預覽 — <b>每改一個設定,預覽就會自動更新</b>。先從第一個區塊「資料範圍」決定報告要包含哪些列印工作。</p>
                   <ol class="legend">
                     <li><i class="pin s">1</i><div><b>設備</b>點選晶片來選機台,可多選;<b>都不選 = 全部設備</b>。多台合併時,明細表會多一欄「設備」。</div></li>
@@ -283,12 +283,12 @@
               <!-- ───── 4 欄位與章節 ───── -->
               <article class="card gstep" id="g4">
                 <div class="gtext">
-                  <h2><span class="num">4</span>選欄位與章節</h2>
+                  <h2><span class="stepno">4</span>選欄位與章節</h2>
                   <p class="lead">資料範圍下面還有三個折疊區塊,決定報告「長什麼樣子」。點區塊標題可以展開或收合。</p>
                   <ol class="legend">
                     <li><i class="pin s">1</i><div><b>明細欄位 · 調整順序</b>按住左側的 <svg class="i sm" style="vertical-align:-3px"><use href="#i-grip"/></svg> 拖曳,或點 ↑ ↓,欄位在報告中就依這個順序由左到右排列。</div></li>
                     <li><i class="pin s">2</i><div><b>勾選要顯示的欄位</b>可選縮圖、設備、檔名、狀態、開始/結束時間、列印時間、耗材用量/重量/種類、層高、噴嘴、溫度…共 21 種。預設已選常用的八項。</div></li>
-                    <li><i class="pin s">3</i><div><b>章節</b>「摘要」(總筆數、成功率、總時數、總耗材)、「狀態分布」(長條圖)、「列印明細」(表格)。取消勾選就不會出現在報告中。</div></li>
+                    <li><i class="pin s">3</i><div><b>章節</b>「摘要」(總筆數、成功率、總時數、總耗材)、「狀態分布」(長條圖)、「材料消耗統計」(各材料的用量與重量)、「列印明細」(表格)。取消勾選就不會出現在報告中。</div></li>
                     <li><i class="pin s">4</i><div><b>標題與說明</b>報告標題與開頭的說明文字,可寫客戶名稱、期間、備註,會出現在 HTML / PDF / Excel 最上方。</div></li>
                   </ol>
                   <div class="callout info"><svg class="i sm"><use href="#i-info"/></svg><div><b>縮圖與材料總量:</b>勾選「縮圖」欄會把每筆工作的預覽圖放在該列;明細表下方會自動列出<b>各種材料的總消耗量 (長度與重量)</b>,方便對帳。縮圖需要同步時有開啟「縮圖」。</div></div>
@@ -306,7 +306,7 @@
                         <div class="m-oi off rel"><svg class="i sm grip"><use href="#i-grip"/></svg><span class="m-cb"></span>開始時間<span class="ud">↑ ↓</span><i class="pin pa">2</i></div>
                       </div>
                       <div class="m-sec" style="margin-top:12px"><b>章節</b><span>3 個</span></div>
-                      <div class="chips rel"><span class="chip on">✓ 摘要</span><span class="chip on">✓ 狀態分布</span><span class="chip on">✓ 列印明細</span><i class="pin pa">3</i></div>
+                      <div class="chips rel"><span class="chip on">✓ 摘要</span><span class="chip on">✓ 狀態分布</span><span class="chip on">✓ 材料消耗</span><span class="chip on">✓ 列印明細</span><i class="pin pa">3</i></div>
                       <div class="m-sec" style="margin-top:12px"><b>標題與說明</b></div>
                       <div class="m-in rel">12 月 客戶A 列印月報<i class="pin pa">4</i></div>
                     </div>
@@ -317,7 +317,7 @@
               <!-- ───── 5 預覽與匯出 ───── -->
               <article class="card gstep" id="g5">
                 <div class="gtext">
-                  <h2><span class="num">5</span>預覽與匯出</h2>
+                  <h2><span class="stepno">5</span>預覽與匯出</h2>
                   <p class="lead">右側就是報告成品的預覽 (和匯出的內容一致)。確認沒問題,按右上角的匯出按鈕。</p>
                   <ol class="legend">
                     <li><i class="pin s">1</i><div><b>預覽資訊列</b>顯示目前有幾筆工作、資料來源設備。設定一變動,預覽會短暫顯示轉圈再更新。</div></li>
@@ -360,7 +360,7 @@
               <!-- ───── 6 範本 ───── -->
               <article class="card gstep" id="g6">
                 <div class="gtext">
-                  <h2><span class="num">6</span>範本:下次一鍵重做</h2>
+                  <h2><span class="stepno">6</span>範本:下次一鍵重做</h2>
                   <p class="lead">每個月都要出類似的報告?把設定存成範本,下次載入後只要改日期。</p>
                   <ol class="legend">
                     <li><i class="pin s">1</i><div><b>儲存範本</b>報告頁右上角。會把資料範圍、欄位與順序、章節、標題說明全部存成一個 <code>.json</code> 檔,可放在共用資料夾或寄給同事。</div></li>
@@ -558,6 +558,9 @@
               <div>
                 <div class="sublbl">列印結果<span class="hint">未選 = 全部</span></div>
                 <div class="chips" id="r-statuses"></div>
+              </div>
+              <div>
+                <label class="switch"><input type="checkbox" id="r-rnd"><span class="track"></span><span class="txt"><b>將所有未完成列印結果歸類為 [測試研發]</b><small>取消、錯誤、中斷等一律顯示為「測試研發」,且不計算成功率;進行中的工作不受影響</small></span></label>
               </div>
               <div>
                 <div class="sublbl">檔案</div>

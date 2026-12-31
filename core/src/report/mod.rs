@@ -22,6 +22,8 @@ pub const MAX_THUMBNAILS: usize = 200;
 pub enum Section {
     Summary,
     StatusBreakdown,
+    /// 材料消耗統計 (依材料種類加總長度與重量)。
+    Materials,
     /// 舊版範本相容:縮圖已改為明細表的「縮圖」欄,載入時自動轉成欄位。
     Thumbnails,
     JobsTable,
@@ -44,6 +46,9 @@ pub struct ReportSpec {
     /// 精確檔名 (勾選),與 `filename_contains` 為「或」。全空 = 所有檔案。
     pub filenames: Vec<String>,
     pub filename_contains: Option<String>,
+    /// 把所有「未完成」的列印結果 (取消、錯誤、中斷、斷線…,不含進行中) 歸類為「測試研發」:
+    /// 狀態欄、狀態分布一律顯示為測試研發,且不再計算成功率。
+    pub unfinished_as_rnd: bool,
     /// 欄位 key,順序即顯示順序 (見 [`FIELDS`])。
     pub columns: Vec<String>,
     /// 章節與順序。
@@ -63,8 +68,9 @@ impl Default for ReportSpec {
             statuses: vec![],
             filenames: vec![],
             filename_contains: None,
+            unfinished_as_rnd: false,
             columns: DEFAULT_COLUMNS.iter().map(|s| s.to_string()).collect(),
-            sections: vec![Section::Summary, Section::StatusBreakdown, Section::JobsTable],
+            sections: vec![Section::Summary, Section::StatusBreakdown, Section::Materials, Section::JobsTable],
             utc_offset_minutes: 0,
         }
     }
@@ -126,6 +132,8 @@ pub struct Thumb {
 /// 與輸出格式無關的報告內容。
 #[derive(Debug, Clone)]
 pub struct ReportData {
+    /// 是否已把未完成結果歸類為測試研發 (報告上會註明,成功率不計算)。
+    pub unfinished_as_rnd: bool,
     pub title: String,
     pub notes: String,
     pub generated_at: f64,
@@ -172,7 +180,7 @@ pub fn build_report(
         return Err(Error::Invalid("明細表至少需要一個欄位".into()));
     }
 
-    let jobs = store.query_jobs(&JobQuery {
+    let mut jobs = store.query_jobs(&JobQuery {
         device_ids: spec.device_ids.clone(),
         from: spec.from,
         to: spec.to,
@@ -180,6 +188,13 @@ pub fn build_report(
         filenames: spec.filenames.clone(),
         filename_contains: spec.filename_contains.clone(),
     })?;
+
+    // 篩選用原始狀態;歸類只影響報告的呈現與統計
+    if spec.unfinished_as_rnd {
+        for j in jobs.iter_mut().filter(|j| j.status != "completed" && j.status != "in_progress") {
+            j.status = fields::RND_STATUS.to_string();
+        }
+    }
 
     // 縮圖跟著明細走:有「縮圖」欄才載入;相同 (設備, 檔名) 共用池裡同一張
     let (thumbnails, thumb_of) = if columns.iter().any(|c| c.key == "thumbnail") {
@@ -210,6 +225,7 @@ pub fn build_report(
     devices.dedup();
 
     Ok(ReportData {
+        unfinished_as_rnd: spec.unfinished_as_rnd,
         title: spec.title.clone(),
         notes: spec.notes.clone(),
         generated_at: now,
@@ -220,7 +236,13 @@ pub fn build_report(
         sections,
         columns,
         rows,
-        summary: summarize(&jobs),
+        summary: {
+            let mut s = summarize(&jobs);
+            if spec.unfinished_as_rnd {
+                s.success_rate = None; // 未完成都算測試研發,成功率沒有意義
+            }
+            s
+        },
         thumbnails,
         materials: material_totals(&jobs),
     })
@@ -341,6 +363,26 @@ mod tests {
             })
             .unwrap();
         Fx { store, blobs, a, b, _dir: dir }
+    }
+
+    #[test]
+    fn unfinished_results_can_be_grouped_as_rnd() {
+        let fx = fixture();
+        let spec = ReportSpec { unfinished_as_rnd: true, ..Default::default() };
+        let r = build_report(&fx.store, &fx.blobs, &spec, 0.0).unwrap();
+        let by: std::collections::HashMap<_, _> = r.summary.by_status.iter().cloned().collect();
+        assert_eq!(by.get("completed"), Some(&2));
+        assert_eq!(by.get("rnd"), Some(&1)); // 取消 → 測試研發
+        assert_eq!(by.get("in_progress"), Some(&1)); // 進行中不受影響
+        assert!(!by.contains_key("cancelled"));
+        assert!(r.summary.success_rate.is_none());
+        let col = r.columns.iter().position(|c| c.key == "status").unwrap();
+        assert!(r.rows.iter().any(|row| row[col] == Cell::Text("測試研發".into())));
+        // 篩選仍用原始狀態:只選「取消」照樣找得到,再歸類
+        let spec = ReportSpec { unfinished_as_rnd: true, statuses: vec!["cancelled".into()], ..Default::default() };
+        assert_eq!(build_report(&fx.store, &fx.blobs, &spec, 0.0).unwrap().rows.len(), 1);
+        // 預設關閉
+        assert!(!ReportSpec::default().unfinished_as_rnd);
     }
 
     #[test]

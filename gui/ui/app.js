@@ -772,7 +772,7 @@ async function initReport() {
   colList = orderedList('#r-columns',
     [...catalog.default_columns.map(k => catalog.fields.find(f => f.key === k)), ...catalog.fields.filter(f => !defCols.has(f.key))]
       .map(f => ({ key: f.key, label: f.label, checked: defCols.has(f.key) })), onReportChange);
-  const defSec = new Set(['summary', 'status_breakdown', 'jobs_table']);
+  const defSec = new Set(['summary', 'status_breakdown', 'materials', 'jobs_table']);
   secList = orderedList('#r-sections', catalog.sections.map(([key, label]) => ({ key, label, checked: defSec.has(key) })), onReportChange);
   updateSummaries();
 }
@@ -865,12 +865,13 @@ $$('#r-presets button').forEach(b => b.addEventListener('click', () => {
 }));
 ['#r-from', '#r-to'].forEach(s => $(s).addEventListener('input', () => { paintPresets(); onReportChange(); }));
 ['#r-title', '#r-notes', '#r-contains'].forEach(s => $(s).addEventListener('input', onReportChange));
+$('#r-rnd').addEventListener('change', onReportChange);
 
 function updateSummaries() {
   const dev = rp.devices.size ? `${rp.devices.size} 台` : '全部設備';
   const label = { month: '本月', lastmonth: '上月', 30: '近 30 天', year: '今年', all: '全部時間' };
   const time = rp.presetNow && label[rp.presetNow] ? label[rp.presetNow] : ($('#r-from').value || $('#r-to').value ? '自訂區間' : '全部時間');
-  $('#sum-scope').textContent = `${dev} · ${time}`;
+  $('#sum-scope').textContent = `${dev} · ${time}${$('#r-rnd').checked ? ' · 未完成=測試研發' : ''}`;
   $('#sum-cols').textContent = colList ? `${colList.keys().length} 個欄位` : '';
   $('#sum-secs').textContent = secList ? `${secList.keys().length} 個章節` : '';
   $('#sum-text').textContent = $('#r-title').value;
@@ -880,7 +881,7 @@ function buildSpec() {
   return {
     title: $('#r-title').value || '列印報告', notes: $('#r-notes').value,
     device_ids: [...rp.devices], from: dateToTs($('#r-from').value), to: dateToTs($('#r-to').value, 1),
-    statuses: [...rp.statuses], filenames: [...rp.picks], filename_contains: $('#r-contains').value.trim() || null,
+    statuses: [...rp.statuses], unfinished_as_rnd: $('#r-rnd').checked, filenames: [...rp.picks], filename_contains: $('#r-contains').value.trim() || null,
     columns: colList ? colList.keys() : [], sections: secList ? secList.keys() : [],
     utc_offset_minutes: -new Date().getTimezoneOffset(),
   };
@@ -890,6 +891,7 @@ function applySpec(s) {
   rp.devices = new Set(s.device_ids ?? []); renderReportDevices();
   $('#r-from').value = tsToDate(s.from); $('#r-to').value = s.to != null ? tsToDate(s.to - 86400) : ''; paintPresets();
   $('#r-contains').value = s.filename_contains ?? '';
+  $('#r-rnd').checked = !!s.unfinished_as_rnd;
   rp.picks = new Set(s.filenames ?? []); updatePickLabel();
   colList.setKeys(s.columns ?? []); secList.setKeys(s.sections ?? []);
   rp.statuses = new Set(s.statuses ?? []);

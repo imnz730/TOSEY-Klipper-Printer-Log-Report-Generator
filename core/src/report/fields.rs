@@ -121,8 +121,12 @@ pub fn extract(key: &str, job: &JobFull) -> Cell {
 }
 
 /// 列印結果的顯示名稱;資料庫與篩選仍用 Moonraker 的原值,只有報告輸出時才翻成中文。
+/// 「未完成歸類為測試研發」選項啟用時,報告中取代原狀態的內部值。
+pub const RND_STATUS: &str = "rnd";
+
 pub fn status_label(status: &str) -> &str {
     match status {
+        RND_STATUS => "測試研發",
         "completed" => "完成",
         "cancelled" => "取消",
         "error" => "錯誤",

@@ -15,6 +15,9 @@
   即時進度、執行記錄,隨時可取消 (已完成的部分保留);一台一台、一個請求一個請求依序進行。
 - **報告**:折疊式設定 (資料範圍、明細欄位、章節、標題備註),欄位可拖曳或用 ↑↓ 排序,右側即時預覽;
   可匯出 HTML / Excel / PDF,並可儲存、載入報告範本。狀態在報告中以中文顯示。
+  章節:摘要、狀態分布、材料消耗統計、列印明細 (可勾選、排序)。資料範圍可開啟「未完成列印結果歸類為 [測試研發]」
+  (CLI:`--unfinished-as-rnd`),此時取消/錯誤/中斷等一律顯示為測試研發且不計成功率。
+  HTML/PDF 採封面式版面 (摘要卡片、狀態長條、材料占比、狀態色標);Excel 含深色表頭、斑馬紋、列印設定。
 
 資料與 CLI 共用同一個資料庫,預設放在 **exe 所在資料夾的 `data\`** (`extractor.db` 與 `blobs\`),
 整個資料夾複製走就能備份或搬機;exe 資料夾不可寫入時改用 `%APPDATA%\TOSEY\KlipperExtractor\data`。
@@ -78,7 +81,7 @@ klipper-extract files                                          # 圖=有縮圖 �
 klipper-extract report --title "6月報告" --from 2026-06-01 --to 2026-06-30 ^
   --device "客戶A-1號機" --status completed ^
   --columns device,filename,start_time,print_duration,filament_used_m,slicer ^
-  --sections summary,status,table ^
+  --sections summary,status,materials,table ^
   --note "給客戶的說明文字" --save-spec 月報.json ^
   -o 月報.html -o 月報.xlsx -o 月報.pdf
 klipper-extract report --spec 月報.json --from 2026-07-01 --to 2026-07-31 -o 七月.xlsx   # 重用範本
